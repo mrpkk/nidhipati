@@ -130,6 +130,9 @@ def handle_pay_request(method: str, raw_url: str, headers: Mapping[str, str], bo
 
     # 30.11.2026: модуль robokassa.py умел подписи и ссылки, но HTTP-приёма уведомления не было —
     # одобренная заявка всё равно не засчитала бы оплату. Result URL у Robokassa приходит GET или POST.
+    if path.rstrip("/").startswith("/pay/yookassa/"):
+        return _handle_yookassa(path.rstrip("/").rsplit("/", 1)[-1], method, body, headers)
+
     if path.rstrip("/").startswith("/pay/robokassa/"):
         return _handle_robokassa(path.rstrip("/").rsplit("/", 1)[-1], method, qs, body, headers)
 
@@ -203,6 +206,52 @@ def _handle_callback(parsed: urllib.parse.SplitResult, params: Mapping[str, str]
         "reason": result.reason,
         "fulfillment": fulfillment,
     })
+
+
+def _handle_yookassa(action: str, method: str, body: bytes | None,
+                     headers: Mapping[str, str]):
+    """Уведомления ЮKassa: `payment.succeeded` → заказ оплачен.
+
+    30.11.2026: у Robokassa приём был, у ЮKassa — не было ни строчки, хотя именно её рекомендуем
+    (самозанятый проходит штатно). ЮKassa не подписывает уведомления, поэтому одного тела мало:
+    подтверждение — запрос статуса платежа по `payment_id` с секретом кабинета.
+    """
+    import os
+
+    if method != "POST":
+        return _json(405, {"error": "method_not_allowed", "hint": "ЮKassa шлёт POST"})
+    if action != "webhook":
+        return _json(404, {"error": "unknown_yookassa_action", "action": action})
+    try:
+        payload = json.loads((body or b"{}").decode("utf-8"))
+    except Exception:
+        return _json(400, {"error": "invalid_json"})
+    event = str(payload.get("event") or "")
+    obj = payload.get("object") or {}
+    payment_id = str(obj.get("id") or "")
+    if not payment_id:
+        return _json(400, {"error": "missing_payment_id"})
+    if not event.startswith("payment."):
+        # Подписка/возврат/иное — не наш случай, но отвечаем 200, иначе ЮKassa будет ретраить.
+        return (200, {"ok": True, "ignored": event or "unknown"},
+                {"content-type": "application/json; charset=utf-8"})
+    secret = os.environ.get("YOOKASSA_SECRET") or os.environ.get("YOOKASSA_SECRET_KEY") or ""
+    if not secret:
+        return _json(503, {"error": "yookassa_not_configured",
+                           "hint": "нет YOOKASSA_SECRET: без него нельзя подтвердить платёж запросом к API"})
+    store = get_store()
+    order_id = str((obj.get("metadata") or {}).get("order_id") or "")
+    event_key = f"yookassa:{payment_id}"
+    recorded = store.record_event(event_key=event_key, order_id=order_id or None,
+                                  provider="yookassa", status=event,
+                                  raw={"payment_id": payment_id, "status": obj.get("status"),
+                                       "amount": (obj.get("amount") or {}).get("value")})
+    if event == "payment.succeeded" and order_id:
+        order = store.get_order(order_id)
+        if order is not None and order.status != "paid":
+            store.update_status(order_id, "paid")
+    return (200, {"ok": True, "event": event, "first_time": bool(recorded)},
+            {"content-type": "application/json; charset=utf-8"})
 
 
 def _handle_robokassa(action: str, method: str, qs: Mapping[str, str],
