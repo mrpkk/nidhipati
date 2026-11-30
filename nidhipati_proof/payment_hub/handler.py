@@ -73,4 +73,7 @@ def handle_callback(
     existing = store.get_order(order_id)
     if existing:
         store.update_status(order_id, event.status.value, **fields)
+        if event.status is PaymentStatus.PAID:
+            from .passes import grant_if_pass
+            grant_if_pass(store, store.get_order(order_id))
     return HandleResult(True, False, order_id, event.status.value)

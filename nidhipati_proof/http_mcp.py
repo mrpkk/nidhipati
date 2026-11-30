@@ -103,6 +103,17 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self) -> None:  # noqa: N802 — имя метода задано stdlib
+        # Пассы на 30 дней: активные доступы по почте (без секретов, только срок).
+        if (self.path or "").startswith("/entitlements"):
+            from urllib.parse import parse_qs, urlsplit
+            qs = parse_qs(urlsplit(self.path).query)
+            email = (qs.get("email") or [""])[0].strip()
+            if "@" not in email:
+                self._send(400, {"error": "email_required"})
+                return
+            from .payment_hub.web import get_store
+            self._send(200, {"email": email, "passes": get_store().active_passes(email)})
+            return
         # GEO: llms.txt / robots.txt / sitemap.xml лежат в docs/ и отдаются с корня хоста.
         _geo = {"llms.txt": "text/plain; charset=utf-8", "robots.txt": "text/plain; charset=utf-8",
                 "sitemap.xml": "application/xml"}

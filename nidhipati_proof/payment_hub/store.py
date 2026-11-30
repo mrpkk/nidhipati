@@ -76,8 +76,51 @@ class PaymentStore:
                     key TEXT PRIMARY KEY,
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS passes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    email TEXT NOT NULL,
+                    product_id TEXT NOT NULL,
+                    order_id TEXT,
+                    starts_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL
+                );
                 """
             )
+
+    def grant_pass(self, *, email: str, product_id: str, days: int, order_id: str) -> str:
+        """Выдать пасс на days дней. Продление добавляет дни к текущему сроку."""
+        from datetime import datetime, timedelta, timezone
+
+        now = datetime.now(timezone.utc)
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT MAX(expires_at) AS exp FROM passes WHERE email = ? AND product_id = ?",
+                (email, product_id)).fetchone()
+            start = now
+            if row and row["exp"]:
+                try:
+                    current = datetime.fromisoformat(row["exp"])
+                    if current > start:
+                        start = current
+                except ValueError:
+                    pass
+            expires = start + timedelta(days=days)
+            with self._conn:
+                self._conn.execute(
+                    "INSERT INTO passes(email, product_id, order_id, starts_at, expires_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (email, product_id, order_id, now.isoformat(), expires.isoformat()))
+            return expires.isoformat()
+
+    def active_passes(self, email: str) -> list[dict]:
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc).isoformat()
+        rows = self._conn.execute(
+            "SELECT product_id, order_id, expires_at FROM passes "
+            "WHERE lower(email) = lower(?) AND expires_at > ? ORDER BY expires_at",
+            (email, now)).fetchall()
+        return [dict(r) for r in rows]
 
     def close(self) -> None:
         self._conn.close()

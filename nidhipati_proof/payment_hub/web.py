@@ -643,6 +643,8 @@ def _handle_confirm(payload: Mapping[str, Any]):
     store.update_status(order_id, PaymentStatus.PAID.value,
                          provider=adapter.provider, provider_ref=adapter.payout_address,
                          txid_in=event.txid_in, signature_verified=None)
+    from .passes import grant_if_pass
+    grant_if_pass(store, store.get_order(order_id))
     fulfillment = maybe_fulfill(store=store, order_id=order_id,
                                 hook=hook_for(store.get_order(order_id)), event=facts)
     fresh = store.get_order(order_id)
