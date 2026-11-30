@@ -658,6 +658,21 @@ def _handle_confirm(payload: Mapping[str, Any]):
     # письма от имени проекта — почта проекта стала бы чужим инструментом.
     email = ""
     intake_skip = None
+    # Пасс — не аудит: покупателю уходит срок доступа, а не форма заявки.
+    try:
+        from .passes import email_of, pass_days, send_pass_email
+        if fresh and pass_days(fresh.product_id):
+            # Пасс уже выдан выше (grant_if_pass после update_status) — берём срок оттуда.
+            acts = [a for a in store.active_passes(email_of(fresh)) if a["product_id"] == fresh.product_id]
+            exp = acts[-1]["expires_at"] if acts else ""
+            pass_error = send_pass_email(fresh, exp) if exp else "pass_not_granted"
+            owner_error = notify_owner(order=fresh.__dict__ if fresh else {}, evidence=evidence)
+            return _json(200, {"ok": True, "paid": True, "order_id": order_id,
+                               "status": fresh.status, "amount_usdc": event.amount,
+                               "pass_expires": exp, "pass_email_error": pass_error,
+                               "owner_email_error": owner_error})
+    except Exception:  # noqa: BLE001 — пасс не должен ломать подтверждение оплаты
+        pass
     if fresh:
         catalog = PRODUCTS.get(fresh.product_id)
         if not catalog:

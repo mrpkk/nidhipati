@@ -38,3 +38,28 @@ def grant_if_pass(store, order) -> str | None:
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def send_pass_email(order, expires: str) -> str:
+    """Письмо о пассе: срок и что делать дальше. "" — успех."""
+    from .intake import _send, valid_email
+
+    email = email_of(order)
+    if not valid_email(email):
+        return "no valid email for the pass"
+    product = PRODUCTS.get(order.product_id) or {}
+    title = product.get("title") or order.product_id
+    body = "\n".join([
+        "Hi,",
+        "",
+        f"Your pass is active: {title}.",
+        f"Expires: {expires[:10]} (UTC).",
+        "",
+        "We switch access on manually within 24 hours and reply to this email",
+        "with the link. If you need it sooner, reply here.",
+        "",
+        f"Order: {order.order_id}",
+        "",
+        "Maksim",
+    ])
+    return _send(email, f"{title} — pass active until {expires[:10]}", body)
