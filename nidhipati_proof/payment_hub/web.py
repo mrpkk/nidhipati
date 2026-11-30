@@ -121,7 +121,8 @@ def handle_pay_get(path: str, query: Mapping[str, str],
     return None
 
 
-def handle_pay_request(method: str, raw_url: str, headers: Mapping[str, str], body: bytes | None = None) -> tuple[int, dict[str, Any], dict[str, str]] | None:
+def handle_pay_request(method: str, raw_url: str, headers: Mapping[str, str], body: bytes | None = None,
+                       fetcher=None) -> tuple[int, dict[str, Any], dict[str, str]] | None:
     parsed = urllib.parse.urlsplit(raw_url)
     path = parsed.path or "/"
     if "/pay/" not in path and not path.endswith("/pay"):
@@ -131,7 +132,7 @@ def handle_pay_request(method: str, raw_url: str, headers: Mapping[str, str], bo
     # 30.11.2026: модуль robokassa.py умел подписи и ссылки, но HTTP-приёма уведомления не было —
     # одобренная заявка всё равно не засчитала бы оплату. Result URL у Robokassa приходит GET или POST.
     if path.rstrip("/").startswith("/pay/yookassa/"):
-        return _handle_yookassa(path.rstrip("/").rsplit("/", 1)[-1], method, body, headers)
+        return _handle_yookassa(path.rstrip("/").rsplit("/", 1)[-1], method, body, headers, fetcher)
 
     if path.rstrip("/").startswith("/pay/robokassa/"):
         return _handle_robokassa(path.rstrip("/").rsplit("/", 1)[-1], method, qs, body, headers)
@@ -208,8 +209,46 @@ def _handle_callback(parsed: urllib.parse.SplitResult, params: Mapping[str, str]
     })
 
 
+def _yookassa_verify(payment_id: str, shop_id: str, secret: str, fetcher=None) -> tuple[bool, str]:
+    """Спросить у ЮKassa статус платежа: `succeeded` — единственное доказательство оплаты.
+
+    Возвращает (подтверждено, причина отказа). Ошибка сети — не подтверждение: лучше 502 и повтор
+    от ЮKassa, чем засчитать оплату по непроверенному телу.
+    """
+    import base64
+    import json as _json
+    import urllib.request
+
+    url = f"https://api.yookassa.ru/v3/payments/{payment_id}"
+    auth = base64.b64encode(f"{shop_id}:{secret}".encode()).decode()
+    if fetcher is None:
+        def fetcher(target: str, auth_header: str) -> tuple[int, str]:
+            req = urllib.request.Request(target, headers={"Authorization": f"Basic {auth_header}"})
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    return int(resp.status), resp.read().decode("utf-8", "replace")
+            except urllib.error.HTTPError as exc:  # noqa: PERF203
+                return int(exc.code), ""
+            except Exception:  # noqa: BLE001 — сеть: «не проверили» — это не «оплачено»
+                return 0, ""
+    try:
+        status_code, body = fetcher(url, auth)
+    except Exception as exc:  # noqa: BLE001
+        return False, f"api_error:{type(exc).__name__}"
+    if status_code != 200:
+        return False, f"api_status:{status_code}"
+    try:
+        data = _json.loads(body)
+    except ValueError:
+        return False, "api_bad_json"
+    status = str(data.get("status") or "")
+    if status != "succeeded":
+        return False, f"payment_status:{status or 'unknown'}"
+    return True, ""
+
+
 def _handle_yookassa(action: str, method: str, body: bytes | None,
-                     headers: Mapping[str, str]):
+                     headers: Mapping[str, str], fetcher=None):
     """Уведомления ЮKassa: `payment.succeeded` → заказ оплачен.
 
     30.11.2026: у Robokassa приём был, у ЮKassa — не было ни строчки, хотя именно её рекомендуем
@@ -235,10 +274,19 @@ def _handle_yookassa(action: str, method: str, body: bytes | None,
         # Подписка/возврат/иное — не наш случай, но отвечаем 200, иначе ЮKassa будет ретраить.
         return (200, {"ok": True, "ignored": event or "unknown"},
                 {"content-type": "application/json; charset=utf-8"})
+    shop_id = os.environ.get("YOOKASSA_SHOP_ID") or os.environ.get("YOOKASSA_LOGIN") or ""
     secret = os.environ.get("YOOKASSA_SECRET") or os.environ.get("YOOKASSA_SECRET_KEY") or ""
-    if not secret:
+    if not (secret and shop_id):
         return _json(503, {"error": "yookassa_not_configured",
-                           "hint": "нет YOOKASSA_SECRET: без него нельзя подтвердить платёж запросом к API"})
+                           "hint": "нужны YOOKASSA_SHOP_ID и YOOKASSA_SECRET: без них нельзя подтвердить "
+                                   "платёж запросом к API, а верить телу уведомления нельзя"})
+    # 30.11.2026: ЮKassa не подписывает уведомления. Пока статус не подтверждён запросом к API,
+    # подделка с угаданным payment_id засчитала бы оплату. Поэтому спрашиваем ЮKassa.
+    verified, verify_error = _yookassa_verify(payment_id, shop_id, secret, fetcher)
+    if not verified:
+        return _json(502, {"error": "yookassa_verify_failed", "code": "PAYMENT_NOT_VERIFIED",
+                           "retryable": True, "detail": verify_error[:120],
+                           "hint": "статус платежа не подтверждён API — заказ НЕ помечен оплаченным"})
     store = get_store()
     order_id = str((obj.get("metadata") or {}).get("order_id") or "")
     event_key = f"yookassa:{payment_id}"

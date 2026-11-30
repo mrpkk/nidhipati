@@ -22,15 +22,20 @@ def _body(payment_id: str | None = None) -> bytes:
 BODY = _body("pay_123")
 
 
-def _post(monkeypatch, body: bytes | None = None, secret: str | None = "s3"):
+def _post(monkeypatch, body: bytes | None = None, secret: str | None = "s3", fetcher=None):
     body = body or _body()
+    monkeypatch.setenv("YOOKASSA_SHOP_ID", "shop-1")
     if secret is None:
         monkeypatch.delenv("YOOKASSA_SECRET", raising=False)
         monkeypatch.delenv("YOOKASSA_SECRET_KEY", raising=False)
+        monkeypatch.delenv("YOOKASSA_SHOP_ID", raising=False)
     else:
         monkeypatch.setenv("YOOKASSA_SECRET", secret)
+    if fetcher is None:
+        fetcher = lambda url, auth: (200, '{"status": "succeeded"}')  # noqa: E731
     return web.handle_pay_request("POST", "/pay/yookassa/webhook",
-                                  {"content-type": "application/json"}, body)
+                                  {"content-type": "application/json"}, body,
+                                  fetcher=fetcher)
 
 
 def test_without_secret_it_says_not_configured(monkeypatch):
@@ -45,9 +50,11 @@ def test_succeeded_event_is_accepted(monkeypatch):
 
 def test_repeat_is_idempotent(monkeypatch):
     monkeypatch.setenv("YOOKASSA_SECRET", "s3")
+    monkeypatch.setenv("YOOKASSA_SHOP_ID", "shop-1")
     body = _body()
-    first = web.handle_pay_request("POST", "/pay/yookassa/webhook", {}, body)
-    second = web.handle_pay_request("POST", "/pay/yookassa/webhook", {}, body)
+    ok = lambda url, auth: (200, '{"status": "succeeded"}')  # noqa: E731
+    first = web.handle_pay_request("POST", "/pay/yookassa/webhook", {}, body, fetcher=ok)
+    second = web.handle_pay_request("POST", "/pay/yookassa/webhook", {}, body, fetcher=ok)
     assert first[1]["first_time"] is True
     assert second[1]["first_time"] is False, "повтор не должен создавать второе событие"
 
@@ -70,3 +77,26 @@ def test_get_is_rejected(monkeypatch):
     monkeypatch.setenv("YOOKASSA_SECRET", "s3")
     status, body, _ = web.handle_pay_request("GET", "/pay/yookassa/webhook", {}, None)
     assert status == 405
+
+
+def test_unverified_payment_is_not_counted(monkeypatch):
+    """ЮKassa не подписывает уведомления: без подтверждения статуса оплату не засчитываем."""
+    status, body, _ = _post(monkeypatch, fetcher=lambda url, auth: (200, '{"status": "pending"}'))
+    assert status == 502 and body["code"] == "PAYMENT_NOT_VERIFIED"
+    assert "pending" in body["detail"]
+
+
+def test_api_unreachable_is_not_a_payment(monkeypatch):
+    status, body, _ = _post(monkeypatch, fetcher=lambda url, auth: (0, ""))
+    assert status == 502 and body["code"] == "PAYMENT_NOT_VERIFIED"
+
+
+def test_fake_payment_id_from_api_is_not_counted(monkeypatch):
+    status, body, _ = _post(monkeypatch, fetcher=lambda url, auth: (404, ""))
+    assert status == 502 and "api_status:404" in body["detail"]
+
+
+def test_verified_payment_is_accepted(monkeypatch):
+    status, body, _ = _post(monkeypatch, body=_body(),
+                            fetcher=lambda url, auth: (200, '{"status": "succeeded"}'))
+    assert status == 200 and body["event"] == "payment.succeeded"
