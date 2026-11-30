@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.mrpkk/nidhipati",
+  "description": "Signed receipts for what an agent paid: spend audit, proof of reserve, reconciliation.",
+  "version": "0.7.0",
+  "repository": {
+    "url": "https://github.com/mrpkk/nidhipati",
+    "source": "github",
+    "id": "nidhipati"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://nidhipati.ailegal.legal/mcp"
+    }
+  ]
+}
