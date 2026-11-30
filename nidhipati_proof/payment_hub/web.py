@@ -294,11 +294,11 @@ def _handle_yookassa(action: str, method: str, body: bytes | None,
                                   provider="yookassa", status=event,
                                   raw={"payment_id": payment_id, "status": obj.get("status"),
                                        "amount": (obj.get("amount") or {}).get("value")})
+    kept = None
     if event == "payment.succeeded" and order_id:
-        order = store.get_order(order_id)
-        if order is not None and order.status != "paid":
-            store.update_status(order_id, "paid")
-    return (200, {"ok": True, "event": event, "first_time": bool(recorded)},
+        kept = _mark_paid(store, order_id)
+    return (200, {"ok": True, "event": event, "first_time": bool(recorded),
+                  **({"status_kept": kept} if kept == "refunded" else {})},
             {"content-type": "application/json; charset=utf-8"})
 
 
@@ -346,8 +346,9 @@ def _handle_robokassa(action: str, method: str, qs: Mapping[str, str],
     recorded = store.record_event(event_key=event_key, order_id=order.order_id if order else None,
                                   provider="robokassa", status="paid",
                                   raw={"out_sum": out_sum, "inv_id": inv_id})
-    if order is not None and order.status != "paid":
-        store.update_status(order.order_id, "paid")
+    # Возвращённый заказ остаётся возвращённым: иначе повторное уведомление стирает запись о возврате.
+    if order is not None:
+        _mark_paid(store, order.order_id)
     # Robokassa ждёт именно этот текст; повтор уведомления — не ошибка.
     text = f"OK{inv_id}"
     return (200, text, {"content-type": "text/plain; charset=utf-8"})
@@ -375,6 +376,24 @@ REFUNDABLE_STATUSES = ("paid", "settled", "delivered", "fulfilled")
 
 #: Окно возврата из публичной политики (`docs/REFUND.md`): «попросить можно в течение 14 дней».
 REFUND_WINDOW_DAYS = 14
+
+
+#: Статусы, из которых заказ уже нельзя перевести в «оплачен».
+#: 30.11.2026: повторный вебхук провайдера (он их повторяет штатно) переводил `refunded` обратно в `paid`
+#: и стирал запись о возврате — деньги покупателю уже вернули, а база снова считала заказ оплаченным.
+TERMINAL_FOR_PAYMENT = ("refunded",)
+
+
+def _mark_paid(store: Any, order_id: str) -> str:
+    """Перевести заказ в `paid`, если это ещё допустимо. Возвращает фактический статус."""
+    order = store.get_order(order_id)
+    if order is None:
+        return "unknown"
+    if order.status in TERMINAL_FOR_PAYMENT:
+        return order.status
+    if order.status != "paid":
+        store.update_status(order_id, "paid")
+    return "paid"
 
 
 def _handle_refund(payload: Mapping[str, Any]) -> tuple[int, dict[str, Any], dict[str, str]]:
