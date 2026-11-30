@@ -103,6 +103,22 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self) -> None:  # noqa: N802 — имя метода задано stdlib
+        # GEO: llms.txt / robots.txt / sitemap.xml лежат в docs/ и отдаются с корня хоста.
+        _geo = {"llms.txt": "text/plain; charset=utf-8", "robots.txt": "text/plain; charset=utf-8",
+                "sitemap.xml": "application/xml"}
+        _name = (self.path or "").split("?")[0].strip("/")
+        if _name in _geo:
+            from pathlib import Path
+            _f = Path(__file__).resolve().parents[1] / "docs" / _name
+            if _f.is_file():
+                _body = _f.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", _geo[_name])
+                self.send_header("Content-Length", str(len(_body)))
+                self.send_header("Cache-Control", "public, max-age=300")
+                self.end_headers()
+                self.wfile.write(_body)
+                return
         # Витрина оплаты — HTML, поэтому до JSON-обработчика хаба.
         if (self.path or "").rstrip("/").endswith("/docs/refund"):
             from .payment_hub.checkout import refund_doc_page

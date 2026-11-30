@@ -1,23 +1,22 @@
-# Nidhipati
+# Nidhipati — proof of spend for AI agents
 
-> Proof of Spend for AI agents: verify mandate, amount, asset, network, payee, usage and refund in a signed receipt.
+> Nidhipati turns an agent's spending into verifiable receipts: spend audit, proof-of-reserve,
+> stablecoin reconciliation and prediction-market resolution evidence. No custody, no token, no dashboard.
+> Every receipt is signed and checkable by a third party.
 
-Nidhipati is a draft product with an open spec and a reference validator. It is not a payment rail, not a token, and not custody.
+## Key pages
 
-## Pages
+- https://nidhipati.ailegal.legal/ — service card and endpoints
+- https://nidhipati.ailegal.legal/site/ — landing page
+- https://nidhipati.ailegal.legal/pricing — x402 pricing page
+- https://nidhipati.ailegal.legal/docs/refund — refund policy
 
-- https://nidhipati.ailegal.legal/site/
-- https://nidhipati.ailegal.legal/site/agent-spend-audit.html
-- https://nidhipati.ailegal.legal/site/audit-sample.html
-- https://nidhipati.ailegal.legal/site/x402-receipt.html
-- https://nidhipati.ailegal.legal/site/rwa-proof-of-reserve.html
-- https://nidhipati.ailegal.legal/site/prediction-resolution.html
-- https://nidhipati.ailegal.legal/site/stablecoin-reconciliation.html
+## Facts
 
-## Spec
+- The service never holds customer funds; it only produces and verifies evidence.
+- Free quota per day, then x402 per call; optional 30-day subscription.
+- Receipts are signed, so a buyer can verify them without trusting the seller.
 
-https://github.com/mrpkk/nidhipati/blob/main/docs/PROOF-OF-SPEND.md
+## Contact
 
-## Pricing
-
-Free scan, no account needed (email, no GitHub). Audit $199 flat. Control retainer $1,500/mo. USDC on Base/Solana. No custody.
+- Author: Maksim (GitHub: https://github.com/mrpkk)

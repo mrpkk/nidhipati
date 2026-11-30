@@ -325,6 +325,10 @@ def _admin_ok(headers: Mapping[str, str]) -> bool:
 REFUNDABLE_STATUSES = ("paid", "settled", "delivered", "fulfilled")
 
 
+#: Окно возврата из публичной политики (`docs/REFUND.md`): «попросить можно в течение 14 дней».
+REFUND_WINDOW_DAYS = 14
+
+
 def _handle_refund(payload: Mapping[str, Any]) -> tuple[int, dict[str, Any], dict[str, str]]:
     """Отметить заказ возвращённым: статус, причина, хеш возврата.
 
@@ -370,6 +374,28 @@ def _handle_refund(payload: Mapping[str, Any]) -> tuple[int, dict[str, Any], dic
                 return _json(409, {"error": "evidence_reused", "code": "EVIDENCE_REUSED",
                                    "retryable": False,
                                    "hint": f"этот хеш уже записан возвратом по заказу {other.get('order_id')}"})
+    # 30.11.2026: политика обещает «попросить возврат в течение 14 дней», а ручка срок не проверяла —
+    # через год возврат прошёл бы так же, как на третий день. Срок считается от оплаты (created_at).
+    window_days = REFUND_WINDOW_DAYS
+    created = None
+    try:
+        from datetime import datetime
+
+        created = datetime.fromisoformat(str(order.created_at or ""))
+    except (TypeError, ValueError):
+        created = None
+    if created is not None:
+        from datetime import datetime as _dt
+        from datetime import timezone as _tz
+
+        paid_at = created if created.tzinfo else created.replace(tzinfo=_tz.utc)
+        age_days = (_dt.now(_tz.utc) - paid_at).days
+        if age_days > window_days:
+            return _json(409, {"error": "refund_window_expired", "code": "REFUND_WINDOW_EXPIRED",
+                               "retryable": False, "age_days": age_days, "window_days": window_days,
+                               "hint": f"с оплаты прошло {age_days} дн, политика — {window_days}. "
+                                       f"Публичная политика обещает возврат в этом окне; позже — решает человек"})
+
     meta = dict(order.meta or {})
     meta.update({"refund_reason": reason, "refunded_at": __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc).isoformat(timespec="seconds")})
