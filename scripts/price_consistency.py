@@ -32,6 +32,7 @@ EXTRA_PAGES = (
     Path("/media/Sruti/iamthat/work/sales/attest/attest/hub_page.py"),
     Path("/media/Sruti/iamthat/work/sales/attest/attest/tools_page.py"),
     Path("/media/Sruti/iamthat/work/sales/attest/attest/product_pages.py"),
+    Path("/media/Sruti/iamthat/work/sales/attest/attest/audit_page.py"),
     Path("/media/Sruti/iamthat/work/sales/attest/attest/scan.py"),
     Path("/media/Sruti/iamthat/work/sales/attest/attest/service.py"),
 )
