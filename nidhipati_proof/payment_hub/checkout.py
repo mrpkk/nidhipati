@@ -40,7 +40,7 @@ PRODUCTS = {
         "summary": ("10 разборов и 3 документа с цитатами официальных источников, "
                     "история и скачивание PDF. Доступ 30 дней с момента оплаты."),
         "delivery": "До 24 часов: включаем доступ вручную и присылаем срок на почту.",
-        "email_subject": "AILegal Solo — доступ на 30 дней открыт",
+        "email_subject": "AILegal Solo $9 — доступ на 30 дней открыт",
         "pass_days": 30,
     },
     "aibiz-pro-30d": {
@@ -49,7 +49,7 @@ PRODUCTS = {
         "summary": ("Неограниченные предпроверки модели, отчёт и проверки без лимита, "
                     "приоритетная поддержка. Доступ 30 дней."),
         "delivery": "До 24 часов: включаем доступ вручную и присылаем срок на почту.",
-        "email_subject": "AI Biz Pro — доступ на 30 дней открыт",
+        "email_subject": "AI Biz Pro $29 — доступ на 30 дней открыт",
         "pass_days": 30,
     },
     "airealty-agency-30d": {
@@ -58,7 +58,7 @@ PRODUCTS = {
         "summary": ("До 10 договоров за 30 дней: 14 проверок, цитаты строк и нормы, "
                     "PDF-отчёт для клиента."),
         "delivery": "До 24 часов: включаем доступ вручную и присылаем срок на почту.",
-        "email_subject": "AIRealty Agency — доступ на 30 дней открыт",
+        "email_subject": "AIRealty Agency $49 — доступ на 30 дней открыт",
         "pass_days": 30,
     },
 
@@ -73,6 +73,17 @@ PRODUCTS = {
     },
     # 21.11.2026: «founding»-цена для первых 10 — демпинг, чтобы получить
     # первые продажи, отзывы и обратную связь. После 10 мест — обычные $199.
+    # 02.12.2026: аудит агента как самостоятельная услуга (attest.rta.lat/agent-audit).
+    "agent-risk-audit-499": {
+        "title": "AI Agent Risk Audit — 12 checks",
+        "price_usd": "499",
+        "summary": ("Inspect one agent against twelve fixed checks: what can move money, what can change "
+                    "state, caps, kill switch, receipts, mandate, logs. Written report with evidence "
+                    "and a fix order."),
+        "delivery": ("5 working days after the tool list arrives. After payment we email the intake: "
+                     "the MCP tools/list export, the model and how the agent is deployed."),
+        "email_subject": "AI Agent Risk Audit $499 — payment confirmed, send the tool list",
+    },
     "agent-spend-audit-founding": {
         "title": "Agent Spend Audit — founding price (first 10)",
         "price_usd": "19",
