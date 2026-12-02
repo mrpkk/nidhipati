@@ -39,10 +39,15 @@ def cfg() -> dict[str, str]:
     return out
 
 
-def pending(db: str) -> list[dict]:
+def pending(db: str, since: str = "") -> list[dict]:
     con = sqlite3.connect(db)
     con.row_factory = sqlite3.Row
-    rows = con.execute("select * from orders where status in ('pending','failed') and provider='direct.base'").fetchall()
+    q = "select * from orders where status in ('pending','failed') and provider='direct.base'"
+    args: tuple = ()
+    if since:
+        q += " and created_at >= ?"
+        args = (since,)
+    rows = con.execute(q, args).fetchall()
     con.close()
     return [dict(r) for r in rows]
 
@@ -89,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--blocks", type=int, default=3000)
+    ap.add_argument("--since", default="2026-12-03",
+                    help="не сверять заказы старше этой даты: тестовые записи агентов иначе "
+                         "делают любую сумму неоднозначной")
     args = ap.parse_args(argv)
 
     c = cfg()
@@ -98,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         print("нет NIDHIPATI_PAYMENT_DB или NIDHIPATI_PAYOUT_ADDRESS")
         return 2
 
-    orders = pending(db)
+    orders = pending(db, args.since)
     if not orders:
         print("pending-заказов нет")
         return 0
