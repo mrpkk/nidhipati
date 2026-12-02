@@ -141,11 +141,11 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        if "/pay/checkout" in (self.path or "") or "/pay/card" in (self.path or ""):
+        if any(x in (self.path or "") for x in ("/pay/checkout", "/pay/card", "/buy")):
             from urllib.parse import parse_qs, urlsplit
             qs = parse_qs(urlsplit(self.path).query)
             product = (qs.get("product") or ["agent-spend-audit"])[0]
-            if "/pay/card" in self.path:
+            if "/pay/card" in self.path or "/buy" in self.path:
                 # Оффер «первые 10» закрывается кодом, а не на словах: 11-й покупатель
                 # получает обычную цену $199, а не истёкшую founding-цену.
                 try:
