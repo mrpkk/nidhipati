@@ -365,7 +365,7 @@ input{{font:inherit;padding:10px;border:1px solid #cfd5df;border-radius:8px;widt
 <p class="p">{price} USD</p>
 <div class="box">
 <input id="email" placeholder="email for the receipt (required)" autocomplete="email">
-<p class="s">Card is processed by PayGate.to; the settlement arrives to us in USDC. We never see your card number.</p>
+<p class="s">Payment settles in USDC on Base. If the card rail is enabled, the card is processed by the provider and still settles in USDC — we never see your card number.</p>
 <p class="s" id="fx">The price above is invoiced in <b>USD</b>. If your card is in another currency, your bank
 converts it and charges its own rate — we do not set or add that rate, and the amount on your statement may
 differ by a few percent. The same holds for refunds: they come back to the same card, converted back by the bank.</p>
@@ -376,7 +376,7 @@ differ by a few percent. The same holds for refunds: they come back to the same 
 <p class="s">After payment you get a receipt by email and a signed payment record you can verify offline. Questions: <a href="mailto:maxim.pkk@gmail.com?subject=Payment%20question">ask first</a>.</p>
 </main>
 <script>
-const PRODUCT = "{product}", PRICE = "{price}", RAIL = "paygate.to";
+const PRODUCT = "{product}", PRICE = "{price}", RAIL = "{rail}";
 const out = document.getElementById("out");
 function say(t, c) {{ out.textContent = t; out.className = c || "s"; }}
 document.getElementById("go").onclick = async () => {{
@@ -390,6 +390,14 @@ document.getElementById("go").onclick = async () => {{
       body: JSON.stringify({{order_id:orderId, amount_fiat:PRICE, currency:"USD", product_id:PRODUCT,
                             customer_email:email, rail:RAIL}})}});
     const d = await r.json();
+    if (d.ok && d.payment) {{
+      const oid = (d.order && d.order.order_id) || "";
+      const mail = '<a href="mailto:maxim.pkk@gmail.com?subject=Payment%20' + encodeURIComponent(oid) + '">maxim.pkk@gmail.com</a>';
+      out.innerHTML = "<b>Send " + d.payment.amount + " " + d.payment.asset + " on " + d.payment.network +
+        "</b><br>to <code>" + d.payment.address + "</code><br>Then email the transaction hash with the order id: " + mail +
+        "<br>Order <code>" + oid + "</code> — we confirm within one business day.";
+      btn.disabled = false; return;
+    }}
     const url = d.checkout_url || (d.order && d.order.checkout_url);
     if (!d.ok || !url) {{ say(d.error || "could not create the payment", "bad"); btn.disabled = false; return; }}
     window.location.href = url;
@@ -471,6 +479,17 @@ def waitlist_page(product: str) -> tuple[str, str, str] | None:
     return html, spec["title"], spec["price_usd"]
 
 
+def _rail_default() -> str:
+    """Какой рельс предлагает страница: следует настройке сервиса, а не константе.
+
+    02.12.2026: страница жёстко просила paygate.to, а его API отдаёт 403 — покупка
+    падала на создании заказа. Прямой USDC на Base работает.
+    """
+    import os
+    rail = (os.environ.get("NIDHIPATI_PAYMENT_RAIL") or "direct.base").strip().lower()
+    return "direct.base" if rail in ("direct", "direct.base", "usdc", "usdc/base", "base") else rail
+
+
 def card_page(product: str, amount: str | None = None) -> tuple[str, str, str] | None:
     """Страница оплаты картой: одна кнопка → провайдерская форма → USDC нам.
 
@@ -487,7 +506,7 @@ def card_page(product: str, amount: str | None = None) -> tuple[str, str, str] |
     # ?amount=1 и заплатить 1 USD за аудит. Цена берётся только из каталога.
     price = str(spec["price_usd"])
     html = CARD_HTML.format(title=spec["title"], price=price, summary=spec["summary"],
-                            delivery=spec["delivery"], product=product)
+                            delivery=spec["delivery"], product=product, rail=_rail_default())
     return html, spec["title"], price
 
 REFUND_DOC = Path(__file__).resolve().parents[2] / "docs" / "REFUND.md"
