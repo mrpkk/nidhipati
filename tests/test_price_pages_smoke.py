@@ -29,7 +29,12 @@ def test_mismatch_is_reported():
 
 
 def test_http_error_is_reported():
-    assert smoke_prices.check("https://x", lambda url: (500, ""))[0].startswith("agent-spend-audit")
+    # 02.12.2026: проверка не должна зависеть от порядка товаров в каталоге —
+    # после добавления пассов «первый» товар перестал быть agent-spend-audit.
+    problems = smoke_prices.check("https://x", lambda url: (500, ""))
+    assert len(problems) == len(PRODUCTS)
+    assert all("HTTP 500" in p for p in problems)
+    assert any(p.startswith("agent-spend-audit") for p in problems)
 
 
 def test_founding_price_is_cheaper_than_full():
