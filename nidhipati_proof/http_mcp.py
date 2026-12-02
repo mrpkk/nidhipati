@@ -103,6 +103,20 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self) -> None:  # noqa: N802 — имя метода задано stdlib
+        # 02.12.2026: /site/* раньше отдавал статический сервер landing на 8197,
+        # но маршрут воркера ведёт всё на этот сервис — страницы стали 405.
+        if (self.path or "").startswith("/site/"):
+            import mimetypes
+            from pathlib import Path
+            base = Path("/media/Sruti/iamthat/work/sales/landing/site").resolve()
+            rel = self.path[len("/site/"):].split("?")[0]
+            target = (base / rel).resolve()
+            if target.is_file() and base in target.parents:
+                ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+                self._send(200, target.read_bytes(), ctype)
+            else:
+                self._send(404, b"not found", "text/plain; charset=utf-8")
+            return
         # Пассы на 30 дней: активные доступы по почте (без секретов, только срок).
         if (self.path or "").startswith("/entitlements"):
             from urllib.parse import parse_qs, urlsplit

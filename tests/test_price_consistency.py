@@ -114,7 +114,10 @@ def test_every_cashier_product_is_offered_somewhere():
     from nidhipati_proof.payment_hub.checkout import PRODUCTS
 
     blob = ""
+    # 02.12.2026: landing/site — симлинк на nidhipati/docs, rglob по нему не ходит.
+    # Страницы сайта лежат там, поэтому корень добавлен явно.
     for root in ("/media/Sruti/iamthat/work/sales/landing",
+                 "/media/Sruti/iamthat/work/sales/nidhipati/docs",
                  "/media/Sruti/iamthat/work/sales/attest/attest"):
         for path in pathlib.Path(root).rglob("*"):
             if path.is_file() and path.suffix in (".py", ".html", ".md") and "venv" not in str(path):
