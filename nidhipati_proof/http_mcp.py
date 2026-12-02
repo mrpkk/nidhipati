@@ -112,10 +112,22 @@ class Handler(BaseHTTPRequestHandler):
             rel = self.path[len("/site/"):].split("?")[0]
             target = (base / rel).resolve()
             if target.is_file() and base in target.parents:
+                data = target.read_bytes()
                 ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
-                self._send(200, target.read_bytes(), ctype)
+                if ctype.startswith("text/") and "charset" not in ctype:
+                    ctype += "; charset=utf-8"
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
             else:
-                self._send(404, b"not found", "text/plain; charset=utf-8")
+                data = b"not found"
+                self.send_response(404)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
             return
         # Пассы на 30 дней: активные доступы по почте (без секретов, только срок).
         if (self.path or "").startswith("/entitlements"):
