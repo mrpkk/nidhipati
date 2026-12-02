@@ -7,11 +7,11 @@
     "url": "https://github.com/mrpkk/nidhipati",
     "source": "github"
   },
-  "version": "0.7.1",
+  "version": "0.7.2",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://rta.lat/nidhipati/mcp"
+      "url": "https://nidhipati.rta.lat/mcp"
     }
   ],
   "packages": [
@@ -23,5 +23,5 @@
       }
     }
   ],
-  "websiteUrl": "https://rta.lat/nidhipati/pricing"
+  "websiteUrl": "https://nidhipati.rta.lat/pricing"
 }

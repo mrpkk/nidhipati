@@ -30,7 +30,7 @@ except Exception:  # pragma: no cover - payment hub optional in minimal env
 
 MAX_BODY = 1 << 20  # 1 МБ: отчёт по счетам бывает большим, но не бесконечным
 SERVER_NAME = "nidhipati"
-MCP_URL = "https://rta.lat/nidhipati/mcp"
+MCP_URL = "https://nidhipati.rta.lat/mcp"
 # Карточка на `/`: что это и какие проверки есть. Список берётся из TOOLS,
 # чтобы страница не обещала того, чего сервер не делает.
 CARD = {
