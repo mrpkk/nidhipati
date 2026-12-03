@@ -26,6 +26,17 @@ from email.utils import parseaddr
 from pathlib import Path
 
 ENV = Path.home() / ".env"
+
+
+def notify(text: str) -> None:
+    """Оплата $499 не должна ждать, пока кто-то откроет журнал."""
+    try:
+        import sys as _sys
+        _sys.path.insert(0, "/media/Sruti/iamthat/work/sales/profile")
+        import notify as tg  # noqa: PLC0415
+        tg.send(text, *tg.credentials())
+    except Exception:  # noqa: BLE001
+        pass
 STATE = Path("/tmp/opencode/confirm_by_email.seen")
 LOCAL = "http://127.0.0.1:8291/pay/confirm"
 ORDER_RE = re.compile(r"card-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
@@ -101,6 +112,9 @@ def main(argv: list[str] | None = None) -> int:
             with urllib.request.urlopen(req, timeout=60) as r:
                 result = json.loads(r.read().decode() or "{}")
             print(f"{item['order_id']}: HTTP {r.status} {json.dumps(result, ensure_ascii=False)[:160]}")
+            if result.get("ok") and not args.dry_run:
+                notify(f"Оплата подтверждена: {item['order_id']} — {result.get('amount_usdc', '?')} USDC, "
+                       f"{item.get('product_id', '')}. Intake-письмо покупателю ушло автоматически.")
         except urllib.error.HTTPError as exc:
             print(f"{item['order_id']}: HTTP {exc.code} {exc.read().decode()[:160]}")
         except Exception as exc:  # noqa: BLE001
