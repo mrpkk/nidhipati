@@ -1,6 +1,10 @@
 #!/bin/bash
 set -uo pipefail
 cd /media/Sruti/iamthat/work/sales/nidhipati
+if [ -n "$(git status --porcelain)" ]; then
+  echo "дерево грязное: закоммить правки — иначе /health покажет старый HEAD при новом коде" >&2
+  exit 2
+fi
 WANT=$(git rev-parse --short HEAD)
 systemctl --user restart nidhipati-mcp.service >/dev/null 2>&1 || true
 for _ in $(seq 1 8); do
