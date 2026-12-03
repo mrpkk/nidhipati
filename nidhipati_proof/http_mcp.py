@@ -47,6 +47,19 @@ GATE = x402_gate.config(SERVER_NAME, MCP_URL)
 QUOTA = x402_gate.DailyQuota(GATE.free_per_day) if GATE is not None else None
 
 
+def _build_commit() -> str:
+    """Короткий SHA запущенного кода: /health должен называть версию, а не обещание."""
+    try:
+        import subprocess
+        from pathlib import Path
+        out = subprocess.run(["git", "-C", str(Path(__file__).resolve().parent.parent),
+                              "rev-parse", "--short", "HEAD"],
+                             capture_output=True, text=True, timeout=5)
+        return out.stdout.strip() or "unknown"
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"{SERVER_NAME}/{__version__}"
     protocol_version = "HTTP/1.1"
@@ -229,8 +242,9 @@ class Handler(BaseHTTPRequestHandler):
                              "resource": GATE.resource})
             return
         if self.path.rstrip("/").endswith("/health"):
+            # commit — чтобы рестарт «прошёл, а код старый» было видно без догадок.
             self._send(200, {"status": "ok", "service": SERVER_NAME, "version": __version__,
-                             "transport": "streamable-http"})
+                             "commit": _build_commit(), "transport": "streamable-http"})
             return
         if self.path in ("/", "") or self.path.rstrip("/").endswith("/nidhipati"):
             # Туннель отдаёт префикс /nidhipati как есть — карточка нужна и там.
