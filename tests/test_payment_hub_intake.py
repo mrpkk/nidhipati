@@ -71,3 +71,15 @@ def test_owner_is_notified_about_paid_order(sent):
     assert to == intake.OWNER_EMAIL
     assert "o1" in subject
     assert "500" in body
+
+
+def test_risk_audit_intake_asks_three_questions_not_the_export(sent):
+    """03.12.2026: покупатель $499 получал форму spend-аудита про CSV и период."""
+    order = {"order_id": "o2", "amount_fiat": "499", "currency": "USD",
+             "txid_in": "0x" + "ef" * 32, "product_id": "agent-risk-audit-499"}
+    assert intake.send_intake("buyer@example.com", order=order) == ""
+    _to, subject, body = sent[0]
+    assert "Agent Risk Audit" in subject
+    for question, _hint in intake.RISK_AUDIT_QUESTIONS:
+        assert question in body
+    assert "CSV" not in body and "period" not in body.lower()

@@ -26,6 +26,13 @@ from typing import Any
 OWNER_EMAIL = os.environ.get("NIDHIPATI_OWNER_EMAIL", "maxim.pkk@gmail.com")
 
 #: Вопросы формы заявки для аудита расходов. Ровно то, без чего работа не идёт.
+#: Вопросы для аудита рисков ($499): другой продукт — другие вопросы.
+RISK_AUDIT_QUESTIONS = (
+    ("Endpoint", "the public MCP URL, and a read-only token if it needs one"),
+    ("Who signs the report", "name and role"),
+    ("Deadline", "the date you need it by"),
+)
+
 SPEND_AUDIT_QUESTIONS = (
     ("Company / product", "name and public URL if it has one"),
     ("Period", "which month the export covers"),
@@ -124,26 +131,40 @@ def intake_body(*, order: dict[str, Any], evidence: dict[str, Any] | None) -> st
     currency = order.get("currency", "USD")
     tx = order.get("txid_in") or "—"
     order_id = order.get("order_id", "")
+    risk = order.get("product_id") == "agent-risk-audit-499"
+    questions = RISK_AUDIT_QUESTIONS if risk else SPEND_AUDIT_QUESTIONS
     lines = [
         f"Hi,",
         "",
         f"Payment received: {amount} {currency} for order {order_id}.",
         f"Transaction: {tx}",
         "",
-        "To start the audit, answer these five questions and attach the export:",
+        ("To start the audit, answer these three questions and reply to this email:"
+         if risk else
+         "To start the audit, answer these five questions and attach the export:"),
         "",
     ]
-    for i, (question, hint) in enumerate(SPEND_AUDIT_QUESTIONS, 1):
+    for i, (question, hint) in enumerate(questions, 1):
         lines.append(f"{i}. {question} — {hint}")
-    lines += [
-        "",
-        "Send the export as CSV or JSON. No keys, no seed phrases, no customer data.",
-        "",
-        "Scope: one month, one export, one named owner. The report takes five working",
-        "days from complete data. If the records show no leaks, the report says so.",
-        "",
-        "Maksim",
-    ]
+    if risk:
+        lines += [
+            "",
+            "Please do not send keys that can move money or change state — a read-only",
+            "credential is enough. No repository access is needed.",
+            "",
+            "Scope: one agent, twelve checks, one signed report in five working days after",
+            "the three answers. Maksim",
+        ]
+    else:
+        lines += [
+            "",
+            "Send the export as CSV or JSON. No keys, no seed phrases, no customer data.",
+            "",
+            "Scope: one month, one export, one named owner. The report takes five working",
+            "days from complete data. If the records show no leaks, the report says so.",
+            "",
+            "Maksim",
+        ]
     return "\n".join(lines)
 
 
@@ -152,8 +173,11 @@ def send_intake(to: str, *, order: dict[str, Any],
     """Отправить покупателю форму заявки. "" — успех, иначе причина."""
     if not valid_email(to):
         return "no valid email for the intake form"
-    return _send(to, "Nidhipati audit — payment received, intake form inside",
-                 intake_body(order=order, evidence=evidence))
+    if order.get("product_id") == "agent-risk-audit-499":
+        subject = f"AI Agent Risk Audit — payment received (order {order.get('order_id', '')})"
+    else:
+        subject = "Nidhipati audit — payment received, intake form inside"
+    return _send(to, subject, intake_body(order=order, evidence=evidence))
 
 
 def notify_owner(*, order: dict[str, Any], evidence: dict[str, Any] | None = None) -> str:
