@@ -9,6 +9,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 _spec = importlib.util.spec_from_file_location("price_consistency",
@@ -18,6 +20,14 @@ sys.modules["price_consistency"] = pc
 _spec.loader.exec_module(pc)
 
 KNOWN = {"karta-report": 19, "drift-kill-switch": 79, "agent-spend-audit": 199}
+
+#: Сверка с живым лендингом возможна только там, где лежит его checkout
+#: (по умолчанию — машина автора; NIDHIPATI_LANDING_DIR задаёт другой путь).
+#: На чужой машине этим тестам нечего сверять — пропуск, а не падение.
+requires_landing = pytest.mark.skipif(
+    not pc.LANDING.exists(),
+    reason="landing checkout is not present on this machine",
+)
 
 
 def test_matching_price_passes():
@@ -50,6 +60,7 @@ def test_founding_price_and_old_price_both_visible():
     assert pc.scan_text(text, KNOWN) == []
 
 
+@requires_landing
 def test_live_landing_pages_match_the_cashier():
     """Живая проверка: все кнопки оплаты ведут на товар с той же ценой."""
     res = pc.run()
@@ -105,6 +116,7 @@ def test_committed_prices_file_matches_the_cashier():
         "docs/PRICES.md разошёлся с кассой — перегенерируйте: python3 scripts/price_consistency.py --write docs/PRICES.md"
 
 
+@requires_landing
 def test_every_cashier_product_is_offered_somewhere():
     """Товар в кассе, которого нет ни на одной странице, — это деньги, которые никто не найдёт."""
     import pathlib
@@ -146,6 +158,7 @@ def test_wrong_price_next_to_link_is_an_error():
     assert any(i["level"] == "error" and "в кассе" in i["why"] for i in issue)
 
 
+@requires_landing
 def test_landing_pages_beyond_index_html_are_scanned():
     """vajra.html и root-check.html вели в кассу, но не проверялись: glob был только */index.html."""
     import price_consistency as pc
