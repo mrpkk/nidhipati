@@ -44,6 +44,10 @@ curl -s -X POST https://nidhipati.ailegal.legal/pay/refund \
 ```
 
 Ответ: `{"ok": true, "order": {…, "status": "refunded", "meta": {"refund_tx_hash": …}}}`.
+
+Возврат входит и в **доказательство**: `GET /pay/order/{id}` отдаёт `evidence.refund` с `rail` (`usdc`/`card`),
+хешем перевода или ссылкой провайдера и причиной, а `evidence_hash` меняется — клиент может предъявить не
+скриншот, а подписанную запись.
 Повторный вызов не дублирует: `{"duplicate": true}`.
 
 ## 3. Сами деньги

@@ -17,6 +17,20 @@ def canonical_hash(obj: Any) -> str:
     return "sha256:" + hashlib.sha256(blob).hexdigest()
 
 
+REFUND_KEYS = ("refund_tx_hash", "refund_ref", "refund_reason", "refunded_at", "refund_revoked_at")
+
+
+def _refund_block(order: OrderRecord) -> dict[str, Any] | None:
+    """Доказательство возврата: хеш перевода (USDC) или ссылка провайдера (карта). Нет возврата — None."""
+    meta = getattr(order, "meta", None) or {}
+    data = {k: meta.get(k) for k in REFUND_KEYS if meta.get(k)}
+    if not data:
+        return None
+    data["status"] = getattr(order, "status", None)
+    data["rail"] = "usdc" if data.get("refund_tx_hash") else "card"
+    return data
+
+
 def build_payment_evidence(
     *,
     order: OrderRecord,
@@ -43,6 +57,9 @@ def build_payment_evidence(
             "created_at": order.created_at,
             "updated_at": order.updated_at,
         },
+        # 03.12.2026: возврат менял статус, но не попадал в подписанное доказательство — клиент с
+        # «refunded» не мог доказать, что деньги ушли обратно. Теперь возврат часть evidence_hash.
+        "refund": _refund_block(order),
         "callback_raw_hash": canonical_hash(callback_raw) if callback_raw else None,
         "provider_event": provider_event or None,
         "fulfillment": fulfillment or None,
