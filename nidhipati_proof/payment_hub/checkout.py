@@ -385,6 +385,9 @@ differ by a few percent. The same holds for refunds: they come back to the same 
 <script>
 const PRODUCT = "{product}", PRICE = "{price}", RAIL = "{rail}";
 const out = document.getElementById("out");
+if (RAIL.indexOf("direct") === 0) {{
+  document.getElementById("go").textContent = "Pay " + PRICE + " USD — USDC on Base";
+}}
 function say(t, c) {{ out.textContent = t; out.className = c || "s"; }}
 document.getElementById("go").onclick = async () => {{
   const btn = document.getElementById("go");
@@ -401,8 +404,17 @@ document.getElementById("go").onclick = async () => {{
       const oid = (d.order && d.order.order_id) || "";
       const mail = '<a href="mailto:maxim.pkk@gmail.com?subject=Payment%20' + encodeURIComponent(oid) + '">maxim.pkk@gmail.com</a>';
       out.innerHTML = "<b>Send " + d.payment.amount + " " + d.payment.asset + " on " + d.payment.network +
-        "</b><br>to <code>" + d.payment.address + "</code><br>Then email the transaction hash with the order id: " + mail +
+        "</b><br>to <code id=\"payaddr\">" + d.payment.address + "</code> " +
+        "<button id=\"copyaddr\" type=\"button\" style=\"font-size:12px;padding:4px 8px\">Copy</button>" +
+        "<br>Then email the transaction hash with the order id: " + mail +
         "<br>Order <code>" + oid + "</code> — we confirm within one business day.";
+      // 03.12.2026: 42 символа вручную — опечатка на $499. Копируем адрес одной кнопкой.
+      document.getElementById("copyaddr").onclick = () => {{
+        navigator.clipboard.writeText(d.payment.address).then(() => {{
+          const b = document.getElementById("copyaddr");
+          b.textContent = "Copied"; setTimeout(() => {{ b.textContent = "Copy"; }}, 1200);
+        }}).catch(() => {{ document.getElementById("copyaddr").textContent = "select it manually"; }});
+      }};
       btn.disabled = false; return;
     }}
     const url = d.checkout_url || (d.order && d.order.checkout_url);
@@ -410,7 +422,6 @@ document.getElementById("go").onclick = async () => {{
     window.location.href = url;
   }} catch (e) {{ say("network error: " + e.message, "bad"); btn.disabled = false; }}
 }};
-</script>
 </script>
 <p class="small">Before you pay: <a href="/docs/refund">refund rules and timelines</a> &#8212; card and USDC, who decides, and what you get back if delivery fails.</p>
 </body></html>
