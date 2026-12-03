@@ -222,7 +222,7 @@ CHECKOUT_HTML = """<!doctype html>
 <p class="s" id="sum">Amount: {price} USDC on Base.</p>
 <input id="email" type="email" placeholder="your email — the intake form comes here" autocomplete="email">
 <button id="mk">Create order</button>
-<p class="s" id="addrbox" style="display:none">Send exactly <b id="amount">{price} USDC</b> on <b>Base</b> to:<br><span class="addr" id="addr"></span></p>
+<p class="s" id="addrbox" style="display:none">Send exactly <b id="amount">{price} USDC</b> on <b>Base</b> to:<br><span class="addr" id="addr"></span> <button id="copyaddr" type="button" style="font-size:12px;padding:4px 8px;vertical-align:middle">Copy</button></p>
 <p class="s" id="orderline" style="display:none">Order: <b id="ordername"></b> — keep this page open, or come back to it.</p>
 </div>
 
@@ -289,6 +289,13 @@ document.getElementById("mk").onclick = async () => {{
     const d = await r.json();
     if (!d.ok) {{ say(d.error || "could not create the order", "bad"); btn.disabled = false; return; }}
     document.getElementById("addr").textContent = d.payment.address;
+    // 03.12.2026: 42 символа вручную — это опечатка на $499. Кнопка копирует адрес целиком.
+    document.getElementById("copyaddr").onclick = () => {{
+      navigator.clipboard.writeText(d.payment.address).then(() => {{
+        const b = document.getElementById("copyaddr");
+        b.textContent = "Copied"; setTimeout(() => {{ b.textContent = "Copy"; }}, 1200);
+      }}).catch(() => {{ document.getElementById("copyaddr").textContent = "select it manually"; }});
+    }};
     document.getElementById("amount").textContent = d.payment.amount + " " + d.payment.asset;
     document.getElementById("addrbox").style.display = "";
     document.getElementById("cf").disabled = false;
