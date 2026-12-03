@@ -404,8 +404,8 @@ document.getElementById("go").onclick = async () => {{
       const oid = (d.order && d.order.order_id) || "";
       const mail = '<a href="mailto:maxim.pkk@gmail.com?subject=Payment%20' + encodeURIComponent(oid) + '">maxim.pkk@gmail.com</a>';
       out.innerHTML = "<b>Send " + d.payment.amount + " " + d.payment.asset + " on " + d.payment.network +
-        "</b><br>to <code id=\"payaddr\">" + d.payment.address + "</code> " +
-        "<button id=\"copyaddr\" type=\"button\" style=\"font-size:12px;padding:4px 8px\">Copy</button>" +
+        "</b><br>to <code id='payaddr'>" + d.payment.address + "</code> " +
+        "<button id='copyaddr' type='button' style='font-size:12px;padding:4px 8px'>Copy</button>" +
         "<br>Then email the transaction hash with the order id: " + mail +
         "<br>Order <code>" + oid + "</code> — we confirm within one business day.";
       // 03.12.2026: 42 символа вручную — опечатка на $499. Копируем адрес одной кнопкой.
