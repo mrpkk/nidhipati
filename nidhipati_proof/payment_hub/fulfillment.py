@@ -129,13 +129,16 @@ def product_hooks() -> dict[str, FulfillmentHook]:
     hooks: dict[str, FulfillmentHook] = {}
     # Каждый продукт со своей командой выдачи: одна переменная на товар, чтобы
     # включение разбора не включало заодно отчёт.
-    for env_key, product in (("KARTA_REPORT_CMD", "karta-report"),
-                             ("AIBIZ_REVIEW_CMD", "aibiz-review")):
+    for env_key, product, dir_key in (
+        ("KARTA_REPORT_CMD", "karta-report", None),
+        ("AIBIZ_REVIEW_CMD", "aibiz-review", "AIBIZ_ORDERS_DIR"),
+        ("AUDIT_INTAKE_CMD", "agent-risk-audit-499", "AUDIT_ORDERS_DIR"),
+    ):
         cmd = os.environ.get(env_key)
         if cmd:
             hooks[product] = ShellDelivery(
                 command=cmd.split(),
-                out_dir=os.environ.get("AIBIZ_ORDERS_DIR") if product == "aibiz-review" else None,
+                out_dir=os.environ.get(dir_key) if dir_key else None,
             )
     return hooks
 
