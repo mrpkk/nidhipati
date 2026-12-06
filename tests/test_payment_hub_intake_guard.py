@@ -40,6 +40,10 @@ def hub(monkeypatch, tmp_path):
     monkeypatch.setenv("NIDHIPATI_PAYOUT_ADDRESS", WALLET)
     monkeypatch.setenv("PAYMENT_HUB_NETWORK", "base")
     monkeypatch.setenv("PAYMENT_HUB_ASSET", "USDC")
+    # Письмо в тестах не уходит настоящим SMTP (тот же приём, что в
+    # test_payment_hub_intake.py): без ~/.env автора _send честно отвечает
+    # «SMTP is not configured», и положительные сценарии падают на чужой машине.
+    monkeypatch.setattr(intake, "_send", lambda to, subject, body: "")
     web._STORE = None
     web._STORE_PATH = None
     return web

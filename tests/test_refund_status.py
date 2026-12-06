@@ -333,7 +333,7 @@ def test_one_tx_hash_cannot_refund_two_orders(api):
 def test_runbook_documents_evidence_format_and_provider_failure():
     from pathlib import Path
 
-    text = Path("docs/REFUND.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs" / "REFUND.md").read_text(encoding="utf-8")
     assert "64 hex" in text
     assert "evidence_reused" in text
     assert "в обработке" in text and "не ставить" in text
@@ -355,7 +355,7 @@ def test_runbook_covers_chargeback_and_proof_of_delivery():
     """29.11.2026: спор и возврат — разные механизмы; двойной возврат недопустим."""
     from pathlib import Path
 
-    text = Path("docs/REFUND.md").read_text(encoding="utf-8").lower()
+    text = (ROOT / "docs" / "REFUND.md").read_text(encoding="utf-8").lower()
     assert "chargeback" in text and "не возвращаем второй раз" in text
     assert "не вызываем" in text, "нельзя ставить refunded при открытом споре"
     assert "basescan" in text and "success" in text

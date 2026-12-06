@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -23,7 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-LANDING = Path("/media/Sruti/iamthat/work/sales/landing")
+LANDING = Path(os.environ.get("NIDHIPATI_LANDING_DIR",
+                              "/media/Sruti/iamthat/work/sales/landing"))
 #: Страницы вне nidhipati, где тоже стоят цены и ссылки на кассу. 26.11.2026: в списке был
 #: только `store_page.py`, а `hub_page.py`, `tools_page.py`, `product_pages.py` и `scan.py` тоже
 #: продают через кассу — их цены никто не сверял.
