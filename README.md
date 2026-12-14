@@ -4,6 +4,12 @@
 
 > Rails move money. Nidhipati proves the movement was authorized and correct.
 
+## Why now (market, 2026)
+- Agentic payments grow (x402/MPP, AWS AgentCore Payments preview w/ Coinbase+Stripe) but buyers need authorization, limits and receipts.
+- EU AI Act (Art.12/19/26) expects traceable logs (>=6 months) for high-risk AI.
+**Nidhipati fit:** Proof of Spend — verify/audit/reconcile/reserve/resolve into signed, human-readable evidence (not custody, not a token).
+
+
 [![tests](https://github.com/mrpkk/nidhipati/actions/workflows/test.yml/badge.svg)](https://github.com/mrpkk/nidhipati/actions/workflows/test.yml)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.mrpkk%2Fnidhipati-7ee2b8)](https://registry.modelcontextprotocol.io/v0/servers?search=nidhipati)
 [![Nidhipati MCP connector](https://glama.ai/mcp/connectors/io.github.mrpkk/nidhipati/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.mrpkk/nidhipati)
