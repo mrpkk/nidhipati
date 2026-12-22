@@ -164,7 +164,7 @@ PRODUCTS = {
     "aibiz-review": {
         "title": "AIBiz — one business card, reviewed",
         "price_usd": "49",
-        "summary": ("One business model card reviewed against 69 live cards: unit economics, "
+        "summary": ("One business model card reviewed against our live card radar: unit economics, "
                     "risks, first three steps to revenue, and what to drop."),
         "delivery": "3 working days. Written review with sources, async questions.",
         "email_subject": "AIBiz review $49 — payment confirmed",
