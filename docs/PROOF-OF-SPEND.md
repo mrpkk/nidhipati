@@ -149,3 +149,16 @@ A verifier SHOULD return a short verdict:
 - **Insurers/auditors** get a portable evidence trail.
 
 Open a discussion or issue if you want to implement it: https://github.com/mrpkk/agent-trust-scan/issues
+
+## 6. Duplicate refunds and retries — linking attempts to one receipt
+
+An auditor must be able to tell a retried request (same intent, one effect) from a second refund (new effect). Use one operation key and keep both values in the receipt:
+
+- `operation_id = sha256(agent.id | mandate.hash | action.type | action.quote_id)` — stable across retries of the same request.
+- `receipt_id` — the receipt created by the first successful attempt; a cached retry returns this same `receipt_id` and MUST NOT mint a new effect.
+- `attempt_id` — per HTTP/tool attempt; several attempts may share one `receipt_id` and one `operation_id`.
+- `refund.tx_hash` — the on-chain refund transfer (null for an internal/ledger credit) and `refund.amount`.
+- `refund.dedup_of_receipt_id` — receipt whose refund this attempt repeats; `null` for the first, the original receipt id for a cached retry.
+- `evidence.ledger_entry_id` / `evidence.attestation_id` — the independent ledger row that proves whether an effect was posted.
+
+Verifier rule: count effects by `operation_id`, not by HTTP calls. If two attempts share `operation_id` and `refund.dedup_of_receipt_id` points at the first receipt with one ledger entry, the retry was suppressed correctly. If both attempts show distinct `refund.tx_hash` or two `ledger_entry_id` effects under one `operation_id`, it is a duplicate refund.
