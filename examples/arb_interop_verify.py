@@ -64,8 +64,11 @@ def validate(trace: dict, verdict: str) -> list[str]:
         if a.get("result") == "cached":
             if orig_receipt is None:
                 errs.append(f"attempt {aid}: cached without an original created receipt")
-            elif a.get("dedup_of_receipt_id") != orig_receipt:
-                errs.append(f"attempt {aid}: dedup_of_receipt_id {a.get('dedup_of_receipt_id')} != original receipt_id {orig_receipt}")
+            else:
+                if a.get("receipt_id") != orig_receipt:
+                    errs.append(f"attempt {aid}: cached receipt_id {a.get('receipt_id')} != original receipt_id {orig_receipt}")
+                if a.get("dedup_of_receipt_id") != orig_receipt:
+                    errs.append(f"attempt {aid}: dedup_of_receipt_id {a.get('dedup_of_receipt_id')} != original receipt_id {orig_receipt}")
         elif a.get("dedup_of_receipt_id") is not None:
             errs.append(f"attempt {aid}: dedup_of_receipt_id is only valid on a cached retry")
         if a.get("result") == "observed" and a.get("receipt_id") is not None:
@@ -90,9 +93,13 @@ def validate(trace: dict, verdict: str) -> list[str]:
 def main(argv: list[str]) -> int:
     path = Path(argv[1]) if len(argv) > 1 else DEFAULT
     data = json.loads(path.read_text(encoding="utf-8"))
+    traces = data.get("traces") or []
+    if not traces:
+        print("FAIL: empty traces array — nothing verified")
+        return 1
     ok = True
     print(f"{'trace':32} {'expected':30} {'derived':30} result")
-    for t in data.get("traces", []):
+    for t in traces:
         derived = derive(t.get("ledger_entries") or [], t.get("attempts") or [])
         expected = t.get("verdict")
         errs = validate(t, derived)
