@@ -99,9 +99,8 @@ email <maxim.pkk@gmail.com> or [Telegram](https://t.me/mrpkk) with the downloade
 (not raw rows). GitHub is optional:
 [open a private scan request](https://github.com/mrpkk/nidhipati/issues/new?template=free-spend-audit.yml);
 the issue is public, so ask the question only and never paste records or keys. Paid: first 3
-audit **$199** flat, $1,500/mo retainer, or 20% of verified savings.
-$5,000 finding guarantee (identified overcharges, not recovery). Full terms, including what
-is *not* included: [docs/OFFER.md](docs/OFFER.md).
+audit **$199** flat or $1,500/mo retainer. Prices and terms: [pricing](https://nidhipati.ailegal.legal/pricing).
+What is *not* included in the audit is listed there too (no legal, tax or investment advice; no recovery guarantee).
 
 In CI, on every run:
 
