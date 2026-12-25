@@ -516,29 +516,43 @@ def main() -> None:
     sitemap.append("</urlset>")
     (DOCS / "sitemap.xml").write_text("\n".join(sitemap), encoding="utf-8")
     (DOCS / "llms.txt").write_text(
-        """# Nidhipati
+        """# Nidhipati — proof of spend for AI agents
 
-> Proof of Spend for AI agents: verify mandate, amount, asset, network, payee, usage and refund in a signed receipt.
+> Nidhipati turns an agent's spending into verifiable evidence: signed receipts,
+> spend audit, proof-of-reserve, stablecoin reconciliation and prediction-market resolution.
+> No custody, no token, no dashboard. Every receipt is signed and can be checked offline by a third party.
 
-Nidhipati is a draft product with an open spec and a reference validator. It is not a payment rail, not a token, and not custody.
+## For AI agents
 
-## Pages
+- **What it does:** 5 MCP tools — `verify_receipt` (offline signature / mandate / amount / refund checks),
+  `audit_spend` (duplicates, price escalation, failed-but-billed, runaway loops, missing refunds, budget breaches),
+  `reserve_report`, `resolve_report`, `reconcile_books`.
+- **What it does NOT do:** never holds or moves funds, never signs transactions, does not confirm on-chain
+  transactions, gives no legal/financial advice. Results are evidence, not a guarantee.
+- **Endpoint:** `POST https://nidhipati.ailegal.legal/mcp` — streamable HTTP, JSON-RPC 2.0
+  (`initialize` → `tools/list` → `tools/call`). Alternate host: `https://nidhipati.rta.lat/mcp`.
+- **Access:** one endpoint, no signup or account. Health: `GET /health`. Price and limits:
+  `GET /pricing.json`.
+- **Price and quota:** `tools/list` and discovery are free; paid tool calls include **25 free calls per
+  day**, then **$0.02 per call** in USDC on Base (`eip155:8453`) via x402; optional **$19 / 30 days**
+  subscription. When the free quota is exhausted the response is HTTP 402 with `price_usd`, `free_tier`
+  and `accepts[]`; pay with any x402 client and retry the same request with `X-PAYMENT`.
+- **Errors are actionable:** MCP tool input schemas state required fields; 402 responses include price,
+  free-tier usage and payment requirements; rejected payments return `payment_rejected` with a reason.
+- **Verify without trusting us:** receipts are Ed25519-signed and `verify_receipt` works offline.
 
-- https://mrpkk.github.io/nidhipati/
-- https://mrpkk.github.io/nidhipati/agent-spend-audit.html
-- https://mrpkk.github.io/nidhipati/audit-sample.html
-- https://mrpkk.github.io/nidhipati/x402-receipt.html
-- https://mrpkk.github.io/nidhipati/rwa-proof-of-reserve.html
-- https://mrpkk.github.io/nidhipati/prediction-resolution.html
-- https://mrpkk.github.io/nidhipati/stablecoin-reconciliation.html
+## Key pages
 
-## Spec
+- https://nidhipati.ailegal.legal/ — service card and endpoints
+- https://nidhipati.ailegal.legal/site/free-spend-audit.html — free browser audit, no signup
+- https://nidhipati.ailegal.legal/pricing — x402 pricing page
+- https://nidhipati.ailegal.legal/docs/refund — refund policy
+- https://nidhipati.ailegal.legal/health — live status and version
+- https://github.com/mrpkk/nidhipati — source and Proof-of-Spend spec
 
-https://github.com/mrpkk/nidhipati/blob/main/docs/PROOF-OF-SPEND.md
+## Contact
 
-## Pricing
-
-Free scan, no account needed (email, no GitHub). Audit $199 flat. Control retainer $1,500/mo. USDC on Base/Solana. No custody.
+- Author: Maksim (GitHub: https://github.com/mrpkk)
 """,
         encoding="utf-8",
     )
