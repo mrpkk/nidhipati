@@ -162,3 +162,5 @@ An auditor must be able to tell a retried request (same intent, one effect) from
 - `evidence.ledger_entry_id` / `evidence.attestation_id` — the independent ledger row that proves whether an effect was posted.
 
 Verifier rule: count effects by `operation_id`, not by HTTP calls. If two attempts share `operation_id` and `refund.dedup_of_receipt_id` points at the first receipt with one ledger entry, the retry was suppressed correctly. If both attempts show distinct `refund.tx_hash` or two `ledger_entry_id` effects under one `operation_id`, it is a duplicate refund.
+
+**Worked example (ARB interop):** `examples/arb-interop.example.json` maps all four [agent-recovery-bench](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/1) demo traces (`arb demo --json`): blind-retry + suppress → `retry_suppressed` (1 ledger entry, `dedup_of_receipt_id` = original receipt); blind-retry + append → `duplicate_effect` (2 ledger entries); reference + suppress/append → `effect_confirmed_by_inspection` (`result: observed`, no new receipt).

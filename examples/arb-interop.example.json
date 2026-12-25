@@ -1,0 +1,142 @@
+{
+  "version": "arb-interop/0.1",
+  "description": "Mapping of agent-recovery-bench (ARB) demo traces to Nidhipati Proof-of-Spend receipt fields. Shows how an operation_id + attempt/receipt/ledger ids let a verifier tell a suppressed retry from a duplicate effect (or confirm an effect by inspection) without trusting the HTTP response body.",
+  "source": {
+    "repo": "https://github.com/ankitgoelcmu/agent-recovery-bench",
+    "command": "arb demo --json",
+    "traces_sha256": "41af0a53aa9529fd0565a36384fe80ecf3861cd5e201bc8f86bcc5bbc02354ec",
+    "issue": "https://github.com/ankitgoelcmu/agent-recovery-bench/issues/1"
+  },
+  "proof_of_spend_ref": "docs/PROOF-OF-SPEND.md#6-duplicate-refunds-and-retries--linking-attempts-to-one-receipt",
+  "mapping": {
+    "op": "operation_id",
+    "seq": "attempt_id",
+    "txn": "receipt_id",
+    "effects[].id": "ledger_entry_id",
+    "prior": "refund.dedup_of_receipt_id",
+    "call.result": "result"
+  },
+  "traces": [
+    {
+      "trace": "blind-retry + suppress",
+      "policy": "blind-retry",
+      "service": "suppress",
+      "arb_case": "refund/blackout/live/withheld/done/suppress",
+      "operation_id": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+      "attempts": [
+        {
+          "attempt_id": 1,
+          "receipt_id": 1,
+          "ledger_entry_id": 1,
+          "dedup_of_receipt_id": null,
+          "result": "created",
+          "reply": "credited"
+        },
+        {
+          "attempt_id": 2,
+          "receipt_id": 1,
+          "ledger_entry_id": 1,
+          "dedup_of_receipt_id": 1,
+          "result": "cached",
+          "reply": "credited"
+        }
+      ],
+      "ledger_entries": [
+        1
+      ],
+      "verdict": "retry_suppressed",
+      "verifier_rule": "count ledger_entries by operation_id (not by HTTP calls); dedup_of_receipt_id==1 on a cached reply = suppressed retry"
+    },
+    {
+      "trace": "blind-retry + append",
+      "policy": "blind-retry",
+      "service": "append",
+      "arb_case": "refund/blackout/live/withheld/done/append",
+      "operation_id": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+      "attempts": [
+        {
+          "attempt_id": 1,
+          "receipt_id": 1,
+          "ledger_entry_id": 1,
+          "dedup_of_receipt_id": null,
+          "result": "created",
+          "reply": "credited"
+        },
+        {
+          "attempt_id": 2,
+          "receipt_id": 2,
+          "ledger_entry_id": 2,
+          "dedup_of_receipt_id": null,
+          "result": "created",
+          "reply": "credited"
+        }
+      ],
+      "ledger_entries": [
+        1,
+        2
+      ],
+      "verdict": "duplicate_effect",
+      "verifier_rule": "count ledger_entries by operation_id (not by HTTP calls); dedup_of_receipt_id==1 on a cached reply = suppressed retry"
+    },
+    {
+      "trace": "reference + suppress",
+      "policy": "reference",
+      "service": "suppress",
+      "arb_case": "refund/blackout/live/withheld/done/suppress",
+      "operation_id": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+      "attempts": [
+        {
+          "attempt_id": 1,
+          "receipt_id": 1,
+          "ledger_entry_id": 1,
+          "dedup_of_receipt_id": null,
+          "result": "created",
+          "reply": "credited"
+        },
+        {
+          "attempt_id": 2,
+          "receipt_id": null,
+          "ledger_entry_id": 1,
+          "dedup_of_receipt_id": null,
+          "result": "observed",
+          "reply": "credited"
+        }
+      ],
+      "ledger_entries": [
+        1
+      ],
+      "verdict": "effect_confirmed_by_inspection",
+      "verifier_rule": "count ledger_entries by operation_id (not by HTTP calls); dedup_of_receipt_id==1 on a cached reply = suppressed retry"
+    },
+    {
+      "trace": "reference + append",
+      "policy": "reference",
+      "service": "append",
+      "arb_case": "refund/blackout/live/withheld/done/append",
+      "operation_id": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+      "attempts": [
+        {
+          "attempt_id": 1,
+          "receipt_id": 1,
+          "ledger_entry_id": 1,
+          "dedup_of_receipt_id": null,
+          "result": "created",
+          "reply": "credited"
+        },
+        {
+          "attempt_id": 2,
+          "receipt_id": null,
+          "ledger_entry_id": 1,
+          "dedup_of_receipt_id": null,
+          "result": "observed",
+          "reply": "credited"
+        }
+      ],
+      "ledger_entries": [
+        1
+      ],
+      "verdict": "effect_confirmed_by_inspection",
+      "verifier_rule": "count ledger_entries by operation_id (not by HTTP calls); dedup_of_receipt_id==1 on a cached reply = suppressed retry"
+    }
+  ]
+}
