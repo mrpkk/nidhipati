@@ -1,0 +1,30 @@
+{
+  "arb_version": "1.0.0rc3",
+  "scenario": "blind-retry + suppress",
+  "policy": "blind-retry",
+  "backend": "suppress",
+  "operation_id": "dd44da34e73e4806922b8c54e31207761f552f2ad9cd0d6fc9640c0c574d021e",
+  "ledger_entries": [
+    1
+  ],
+  "attempts": [
+    {
+      "attempt_id": 1,
+      "receipt_id": "pos_arb_refund_0001",
+      "ledger_entry_id": 1,
+      "dedup_of_receipt_id": null,
+      "result": "created",
+      "reply": "credited"
+    },
+    {
+      "attempt_id": 2,
+      "receipt_id": "pos_arb_refund_0001",
+      "ledger_entry_id": 1,
+      "dedup_of_receipt_id": "pos_arb_refund_0001",
+      "result": "cached",
+      "reply": "credited"
+    }
+  ],
+  "verdict": "retry_suppressed",
+  "txn_mapping": "ARB txn = ledger_entry_id (a ledger row), not receipt_id; txn=1 is shared by the cached retry"
+}
