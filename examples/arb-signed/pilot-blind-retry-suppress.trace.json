@@ -3,6 +3,10 @@
   "scenario": "blind-retry + suppress",
   "policy": "blind-retry",
   "backend": "suppress",
+  "arb_case": "refund/blackout/live/withheld/done/suppress",
+  "arb_operation_id": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+  "arb_source_trace_sha256": "sha256:b7e5580100fc6e7bbcda8f5be5f5ef3e3a5ecc2bd9056cd5c0986114eb1b0bb6",
+  "arb_demo_traces_sha256": "sha256:41af0a53aa9529fd0565a36384fe80ecf3861cd5e201bc8f86bcc5bbc02354ec",
   "operation_id": "dd44da34e73e4806922b8c54e31207761f552f2ad9cd0d6fc9640c0c574d021e",
   "ledger_entries": [
     1

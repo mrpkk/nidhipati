@@ -1,18 +1,22 @@
 {
   "scenario": "blind-retry + suppress",
   "arb_version": "1.0.0rc3",
+  "arb_case": "refund/blackout/live/withheld/done/suppress",
+  "arb_operation_id": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+  "arb_source_trace_sha256": "sha256:b7e5580100fc6e7bbcda8f5be5f5ef3e3a5ecc2bd9056cd5c0986114eb1b0bb6",
+  "arb_demo_traces_sha256": "sha256:41af0a53aa9529fd0565a36384fe80ecf3861cd5e201bc8f86bcc5bbc02354ec",
   "receipt_file": "pilot-blind-retry-suppress.receipt.json",
   "trace_file": "pilot-blind-retry-suppress.trace.json",
   "public_key_file": "public.pem",
   "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACpLBb7oCOYRSWUs2SbTKAtlK338Nib7akK3wcDmtlOg=\n-----END PUBLIC KEY-----\n",
   "signature_alg": "Ed25519",
-  "signature_value": "1RmXq7ef09-ZmpVI1cdLcilv0PwD4cXv0Sj9Bq-R5VEst3bIQSEbAN1Q6CNa2FDmOVk298OuqbHLDENmIn3VAA",
+  "signature_value": "QwHJgRNARUCkAQfjKiFXNSxUldJDnJUBa3-ouvADAkl_CteapRCSbg8EG3IVKupBeA-Sk6MpG6aRNSQcXrDyBQ",
   "canonicalization": "sorted-key compact UTF-8 JSON; signature.value set to empty string for signing",
-  "signing_payload_canonical": "{\"action\":{\"quote_id\":\"quote_arb_refund_0001\",\"resource\":\"https://api.example.com/refunds\",\"type\":\"refund.credit\"},\"agent\":{\"id\":\"agent://nidhipati/arb-refund-demo\",\"key_id\":\"ed25519:arb-pilot-2026-12-27\",\"operator\":\"did:web:nidhipati.ailegal.legal\"},\"evidence\":{\"artifact_hash\":\"sha256:791f140f4047854fdfb3c0c7d17aa21c593e6290cc300f5b8884a79baae6f21d\",\"attestation_id\":\"arb:1.0.0rc3:blind-retry:suppress:ledger_entry=1\"},\"issued_at\":\"2026-12-27T06:30:00Z\",\"mandate\":{\"expires_at\":\"2026-12-28T00:00:00Z\",\"hash\":\"sha256:bb6ffcf1b9d299a2b3db4e10587e71718ae9d4a89afb1713b50d6a0f196e1671\",\"policy_id\":\"policy://nidhipati/arb-refund-demo-v1\"},\"payment\":{\"amount\":\"0.05\",\"asset\":\"USDC\",\"network\":\"eip155:8453\",\"payee\":\"0x0000000000000000000000000000000000000001\",\"settled_at\":\"2026-12-27T06:30:03Z\",\"tx_hash\":\"0x0eb61cf5fc50afbe16846dea293076c8d89aa2c1613f6d3fb2c13dcd99d7b61d\"},\"receipt_id\":\"pos_arb_refund_0001\",\"refund\":{\"amount\":\"0.05\",\"tx_hash\":null},\"signature\":{\"alg\":\"Ed25519\",\"key_id\":\"ed25519:arb-pilot-2026-12-27\",\"value\":\"\"},\"usage\":{\"quantity\":\"1\",\"unit\":\"refund\",\"unit_price\":\"0.05\"},\"verdict\":{\"decision\":\"allow\",\"policy_version\":\"1\",\"reasons\":[\"amount_within_limit\",\"duplicate_attempt_suppressed\"]},\"version\":\"pos/0.1\"}",
-  "signing_payload_sha256": "b1f79d5f4c88d0910c5ace52acbdb9d48012d2b4032080e630b29980a192828d",
+  "signing_payload_canonical": "{\"action\":{\"quote_id\":\"quote_arb_refund_0001\",\"resource\":\"https://api.example.com/refunds\",\"type\":\"refund.credit\"},\"agent\":{\"id\":\"agent://nidhipati/arb-refund-demo\",\"key_id\":\"ed25519:arb-pilot-2026-12-27\",\"operator\":\"did:web:nidhipati.ailegal.legal\"},\"evidence\":{\"artifact_hash\":\"sha256:3da32f42380b59c5e98d053cceb2bc8fb44f4d3141a7afbdec431be04c9545a4\",\"attestation_id\":\"arb:1.0.0rc3:blind-retry:suppress:ledger_entry=1\"},\"issued_at\":\"2026-12-27T06:30:00Z\",\"mandate\":{\"expires_at\":\"2026-12-28T00:00:00Z\",\"hash\":\"sha256:bb6ffcf1b9d299a2b3db4e10587e71718ae9d4a89afb1713b50d6a0f196e1671\",\"policy_id\":\"policy://nidhipati/arb-refund-demo-v1\"},\"payment\":{\"amount\":\"0.05\",\"asset\":\"USDC\",\"network\":\"eip155:8453\",\"payee\":\"0x0000000000000000000000000000000000000001\",\"settled_at\":\"2026-12-27T06:30:03Z\",\"tx_hash\":\"0x0eb61cf5fc50afbe16846dea293076c8d89aa2c1613f6d3fb2c13dcd99d7b61d\"},\"receipt_id\":\"pos_arb_refund_0001\",\"refund\":{\"amount\":\"0.05\",\"tx_hash\":null},\"signature\":{\"alg\":\"Ed25519\",\"key_id\":\"ed25519:arb-pilot-2026-12-27\",\"value\":\"\"},\"usage\":{\"quantity\":\"1\",\"unit\":\"refund\",\"unit_price\":\"0.05\"},\"verdict\":{\"decision\":\"allow\",\"policy_version\":\"1\",\"reasons\":[\"amount_within_limit\",\"duplicate_attempt_suppressed\"]},\"version\":\"pos/0.1\"}",
+  "signing_payload_sha256": "b89418dd8c4c4a56ff134e5acd0cdaf0bd6dc8093cf556426a748899e21dc943",
   "signing_payload_bytes": 1229,
   "operation_id": "dd44da34e73e4806922b8c54e31207761f552f2ad9cd0d6fc9640c0c574d021e",
   "operation_id_formula": "sha256(agent.id | mandate.hash | action.type | action.quote_id), hex",
   "expected_verdict": "retry_suppressed",
-  "artifact_hash": "sha256:791f140f4047854fdfb3c0c7d17aa21c593e6290cc300f5b8884a79baae6f21d"
+  "artifact_hash": "sha256:3da32f42380b59c5e98d053cceb2bc8fb44f4d3141a7afbdec431be04c9545a4"
 }

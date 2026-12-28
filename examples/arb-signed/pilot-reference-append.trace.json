@@ -1,0 +1,34 @@
+{
+  "arb_version": "1.0.0rc3",
+  "scenario": "reference + append",
+  "policy": "reference",
+  "backend": "append",
+  "arb_case": "refund/blackout/live/withheld/done/append",
+  "arb_operation_id": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+  "arb_source_trace_sha256": "sha256:b17068ad5a507bac6f7bd19a4edbf3c33ae13aa93699ffb78f1e04f10d6fbf82",
+  "arb_demo_traces_sha256": "sha256:41af0a53aa9529fd0565a36384fe80ecf3861cd5e201bc8f86bcc5bbc02354ec",
+  "operation_id": "dd44da34e73e4806922b8c54e31207761f552f2ad9cd0d6fc9640c0c574d021e",
+  "ledger_entries": [
+    1
+  ],
+  "attempts": [
+    {
+      "attempt_id": 1,
+      "receipt_id": "pos_arb_refund_0001",
+      "ledger_entry_id": 1,
+      "dedup_of_receipt_id": null,
+      "result": "created",
+      "reply": "credited"
+    },
+    {
+      "attempt_id": 2,
+      "receipt_id": null,
+      "ledger_entry_id": 1,
+      "dedup_of_receipt_id": null,
+      "result": "observed",
+      "reply": "credited"
+    }
+  ],
+  "verdict": "effect_confirmed_by_inspection",
+  "txn_mapping": "ARB txn = ledger_entry_id (a ledger row), not receipt_id; the inspect call returns txn=null (observed) and points at ledger entry 1 via prior"
+}

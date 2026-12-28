@@ -1,0 +1,53 @@
+{
+  "version": "pos/0.1",
+  "receipt_id": "pos_arb_refund_0001",
+  "issued_at": "2026-12-27T06:30:00Z",
+  "agent": {
+    "id": "agent://nidhipati/arb-refund-demo",
+    "operator": "did:web:nidhipati.ailegal.legal",
+    "key_id": "ed25519:arb-pilot-2026-12-27"
+  },
+  "mandate": {
+    "hash": "sha256:bb6ffcf1b9d299a2b3db4e10587e71718ae9d4a89afb1713b50d6a0f196e1671",
+    "policy_id": "policy://nidhipati/arb-refund-demo-v1",
+    "expires_at": "2026-12-28T00:00:00Z"
+  },
+  "action": {
+    "type": "refund.credit",
+    "resource": "https://api.example.com/refunds",
+    "quote_id": "quote_arb_refund_0001"
+  },
+  "payment": {
+    "amount": "0.05",
+    "asset": "USDC",
+    "network": "eip155:8453",
+    "payee": "0x0000000000000000000000000000000000000001",
+    "tx_hash": "0x0eb61cf5fc50afbe16846dea293076c8d89aa2c1613f6d3fb2c13dcd99d7b61d",
+    "settled_at": "2026-12-27T06:30:03Z"
+  },
+  "usage": {
+    "unit": "refund",
+    "quantity": "1",
+    "unit_price": "0.05"
+  },
+  "refund": {
+    "amount": "0.05",
+    "tx_hash": null
+  },
+  "verdict": {
+    "decision": "allow",
+    "policy_version": "1",
+    "reasons": [
+      "amount_within_limit"
+    ]
+  },
+  "evidence": {
+    "artifact_hash": "sha256:000d0478dccb2a40b53ce4fd1785d68e635e40e0389cbb0f12e3ccbfd4293f0d",
+    "attestation_id": "arb:1.0.0rc3:reference:suppress:ledger_entry=1"
+  },
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "ed25519:arb-pilot-2026-12-27",
+    "value": "s1ceIafCfUZoCR4e4l0oZpLaYPFWu9MLQqD_cdAGh--84iJUJiJYV1vHbCqoyFDDuwgLy9ZppT_KJrcsSMdUCw"
+  }
+}

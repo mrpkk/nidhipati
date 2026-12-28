@@ -43,12 +43,12 @@
     ]
   },
   "evidence": {
-    "artifact_hash": "sha256:791f140f4047854fdfb3c0c7d17aa21c593e6290cc300f5b8884a79baae6f21d",
+    "artifact_hash": "sha256:3da32f42380b59c5e98d053cceb2bc8fb44f4d3141a7afbdec431be04c9545a4",
     "attestation_id": "arb:1.0.0rc3:blind-retry:suppress:ledger_entry=1"
   },
   "signature": {
     "alg": "Ed25519",
     "key_id": "ed25519:arb-pilot-2026-12-27",
-    "value": "1RmXq7ef09-ZmpVI1cdLcilv0PwD4cXv0Sj9Bq-R5VEst3bIQSEbAN1Q6CNa2FDmOVk298OuqbHLDENmIn3VAA"
+    "value": "QwHJgRNARUCkAQfjKiFXNSxUldJDnJUBa3-ouvADAkl_CteapRCSbg8EG3IVKupBeA-Sk6MpG6aRNSQcXrDyBQ"
   }
 }
