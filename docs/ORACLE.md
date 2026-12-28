@@ -6,6 +6,8 @@ This is the runtime layer of the Agent Trust Layer (Scan → Guard → Receipt �
 
 ## HTTP
 
+Live: **https://rta.lat/oracle** (card) · `POST https://rta.lat/oracle/evaluate` (systemd `nidhipati-oracle.service`, port 8292, behind rta-tunnel).
+
 ```bash
 python3 -m nidhipati_proof.oracle_http --port 8292
 # GET /health | GET /oracle | POST /oracle/evaluate
