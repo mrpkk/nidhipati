@@ -18,6 +18,8 @@
 
 **Status:** v0.6 — five CLIs, an MCP server, 94 tests, official MCP Registry and Glama listing.
 
+**Live Oracle (MVP v0.1):** `POST /oracle/evaluate` checks mandate + limits + signed receipt + ledger + revocations in the moment and returns `allow` / `deny` / `require_approval` with an OTel-friendly audit event and optional Ed25519 verdict. Run `python3 -m nidhipati_proof.oracle_http --port 8292`; details and SDK hooks: [docs/ORACLE.md](docs/ORACLE.md).
+
 **Site:** https://mrpkk.github.io/nidhipati/  
 **Free browser audit (no signup):** https://mrpkk.github.io/nidhipati/free-spend-audit.html  
 **BusinessMCP directory:** https://businessmcp.com/mcp-servers/nidhipati  

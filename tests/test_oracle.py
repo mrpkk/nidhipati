@@ -1,0 +1,118 @@
+import copy
+import json
+import threading
+import urllib.request
+from datetime import datetime, timezone
+
+from nidhipati_proof.oracle import compliance_summary, evaluate
+from nidhipati_proof.oracle_http import serve
+from nidhipati_proof.sign import generate_keypair, sign_document, b64url_encode
+
+NOW = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+
+
+def _receipt(priv=None, amount="0.05"):
+    doc = {
+        "version": "pos/0.1",
+        "receipt_id": "pos_oracle_0001",
+        "issued_at": "2026-12-28T11:00:00Z",
+        "agent": {"id": "agent://oracle/demo", "operator": "did:web:example.test",
+                  "key_id": "ed25519:test"},
+        "mandate": {"hash": "sha256:" + "a" * 64, "policy_id": "policy://test",
+                    "expires_at": "2026-12-29T00:00:00Z"},
+        "action": {"type": "refund.credit", "resource": "https://api.example.test/refunds",
+                   "quote_id": "quote-1"},
+        "payment": {"amount": amount, "asset": "USDC", "network": "eip155:8453",
+                    "payee": "0x0000000000000000000000000000000000000001",
+                    "tx_hash": "0x" + "b" * 64, "settled_at": "2026-12-28T11:00:03Z"},
+        "usage": {"unit": "refund", "quantity": "1", "unit_price": amount},
+        "refund": {"amount": amount, "tx_hash": None},
+        "verdict": {"decision": "allow", "policy_version": "1", "reasons": ["amount_within_limit"]},
+        "evidence": {"artifact_hash": "sha256:" + "c" * 64, "attestation_id": "arb:test:1"},
+        "signature": {"alg": "Ed25519", "key_id": "ed25519:test", "value": ""},
+    }
+    return sign_document(doc, priv) if priv else doc
+
+
+def _request(**kw):
+    req = {
+        "agent": {"id": "agent://oracle/demo", "status": "active"},
+        "action": {"type": "refund.credit", "quote_id": "quote-1",
+                   "payee": "0x0000000000000000000000000000000000000001",
+                   "amount": "0.05"},
+        "mandate": {"hash": "sha256:" + "a" * 64, "expires_at": "2026-12-29T00:00:00Z",
+                    "max_amount": "0.10"},
+        "asset": "USDC",
+        "ledger_entries": [1],
+        "trace_id": "trace-1",
+    }
+    req.update(kw)
+    return req
+
+
+def test_allow_with_valid_receipt_and_mandate():
+    priv, pub = generate_keypair()
+    req = _request(receipts=[_receipt(priv)], public_key=b64url_encode(pub))
+    out = evaluate(req, now=NOW)
+    assert out["decision"] == "allow"
+    assert "receipt_verified" in out["reasons"] and "single_ledger_effect" in out["reasons"]
+    assert out["audit_event"]["trace_id"] == "trace-1"
+    assert out["verdict_digest"] == out["audit_event"]["verdict.digest"]
+
+
+def test_amount_over_limit_denied():
+    req = _request(receipts=[_receipt(priv=None)], public_key="00" * 32)
+    req["action"]["amount"] = "0.20"
+    assert evaluate(req, now=NOW)["decision"] == "deny"
+    assert "amount_over_limit" in evaluate(req, now=NOW)["reasons"]
+
+
+def test_expired_mandate_and_revocation_denied():
+    assert "mandate_expired" in evaluate(_request(), now=datetime(2027, 1, 1, tzinfo=timezone.utc))["reasons"]
+    assert "agent_revoked" in evaluate(_request(revocations=["agent://oracle/demo"]), now=NOW)["reasons"]
+    assert "mandate_revoked" in evaluate(_request(revocations=["sha256:" + "a" * 64]), now=NOW)["reasons"]
+
+
+def test_duplicate_ledger_or_created_receipts_denied():
+    out = evaluate(_request(ledger_entries=[1, 2]), now=NOW)
+    assert out["decision"] == "deny" and "duplicate_effect" in out["reasons"]
+
+
+def test_missing_receipt_requires_approval_not_allow():
+    out = evaluate(_request(), now=NOW)
+    assert out["decision"] == "require_approval" and "receipt_missing" in out["reasons"]
+
+
+def test_tampered_receipt_denied():
+    priv, pub = generate_keypair()
+    rec = copy.deepcopy(_receipt(priv))
+    rec["payment"]["amount"] = "0.06"
+    out = evaluate(_request(receipts=[rec], public_key=b64url_encode(pub)), now=NOW)
+    assert out["decision"] == "deny" and "invalid_receipt" in out["reasons"]
+
+
+def test_compliance_summary_maps_eu_ai_act():
+    ev = [{"verdict.decision": "allow"}, {"verdict.decision": "deny"}, {"verdict.decision": "deny"}]
+    s = compliance_summary(ev)
+    assert s["events"] == 3 and s["decisions"]["deny"] == 2 and "Art.12" in " ".join(s["mapping"])
+
+
+def test_http_oracle_evaluate():
+    httpd = serve("127.0.0.1", 0)
+    port = httpd.server_address[1]
+    t = threading.Thread(target=httpd.serve_forever, daemon=True)
+    t.start()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as r:
+            assert json.load(r)["service"] == "nidhipati-oracle"
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/oracle/evaluate",
+                                     data=json.dumps(_request()).encode(),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            data = json.load(r)
+        assert data["decision"] == "require_approval"
+        assert data["oracle_version"] == "oracle/0.1"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        t.join(timeout=5)

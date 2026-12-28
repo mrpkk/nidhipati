@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nidhipati-proof"
-version = "0.6.1"
+version = "0.7.0"
 description = "Proof of Spend for AI agents: verify mandate, amount, asset, network, payee and refund in a signed receipt."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,6 +27,7 @@ nidhipati-resolve = "nidhipati_proof.resolve_cli:main"
 nidhipati-reconcile = "nidhipati_proof.reconcile_cli:main"
 nidhipati-mcp = "nidhipati_proof.mcp_stdio:main"
 nidhipati-mcp-http = "nidhipati_proof.http_mcp:main"
+nidhipati-oracle = "nidhipati_proof.oracle_http:main"
 
 [tool.setuptools.packages.find]
 include = ["nidhipati_proof*"]
