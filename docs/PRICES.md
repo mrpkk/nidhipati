@@ -9,12 +9,14 @@
 | `aibiz-review` | $49 |
 | `ailegal-solo-30d` | $9 |
 | `airealty-agency-30d` | $49 |
+| `automation-sprint-48h` | $150 |
 | `channel-vault-export` | $19 |
 | `crypto-mcp-month` | $19 |
 | `data-rescue-kit` | $29 |
 | `doc-answer-box` | $49 |
 | `drift-kill-switch` | $79 |
 | `karta-report` | $19 |
+| `mcp-quick-audit` | $99 |
 | `root-check` | $199 |
 | `sheet-doctor` | $19 |
 | `site-guard-year` | $49 |

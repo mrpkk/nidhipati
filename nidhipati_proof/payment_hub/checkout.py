@@ -74,6 +74,23 @@ PRODUCTS = {
     # 21.11.2026: «founding»-цена для первых 10 — демпинг, чтобы получить
     # первые продажи, отзывы и обратную связь. После 10 мест — обычные $199.
     # 02.12.2026: аудит агента как самостоятельная услуга (attest.rta.lat/agent-audit).
+    # 28.12.2026: быстрый оффер за 48ч — MCP/agent security quick audit $99 и automation sprint $150.
+    "mcp-quick-audit": {
+        "title": "MCP & Agent Security Quick Audit",
+        "price_usd": "99",
+        "summary": ("One MCP server or agent config in, a short written report out: risky tools, missing "
+                    "annotations, secrets in config, what can move money or delete data, and 3 prioritized fixes."),
+        "delivery": "48 hours from the config or repo. Written report + 3 fixes, one round of questions.",
+        "email_subject": "MCP quick audit $99 — payment confirmed, send the config",
+    },
+    "automation-sprint-48h": {
+        "title": "AI Automation Sprint — 48h",
+        "price_usd": "150",
+        "summary": ("One small automation delivered in 48 hours: parser to Sheets/Excel, Telegram request bot, "
+                    "document Q&A, or API/CRM glue. Code plus run instructions."),
+        "delivery": "48 hours after scope and access. Code, run instructions, one revision.",
+        "email_subject": "Automation sprint $150 — payment confirmed, send the scope",
+    },
     "agent-risk-audit-499": {
         "title": "AI Agent Risk Audit — 12 checks",
         "price_usd": "499",
