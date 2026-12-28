@@ -55,7 +55,8 @@ def test_every_paid_card_points_to_a_catalog_product_with_the_same_price():
             problems.append(f"{card['title']}: продукта {slug.group(1)} нет в кассе")
         elif card["price"] != int(product["price_usd"]):
             problems.append(f"{card['title']}: на витрине ${card['price']}, в кассе ${product['price_usd']}")
-    assert checked >= 6, f"проверено всего {checked} карточек — похоже, разметка изменилась"
+    # 28.12.2026: оплачиваемых карточек с product= стало 5 (Doc Answer Box и Channel Vault — waitlist, AI Agent Risk Audit ведёт на /agent-audit)
+    assert checked >= 5, f"проверено всего {checked} карточек — похоже, разметка изменилась"
     assert not problems, problems
 
 
