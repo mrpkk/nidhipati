@@ -376,7 +376,7 @@ def checkout_page(product: str) -> tuple[str, str, str] | None:
 CARD_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pay by card — {title}</title>
+<title>{page_title}</title>
 <meta name="robots" content="noindex">
 <style>
 body{{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:6vh auto;padding:0 20px;color:#16181d}}
@@ -392,11 +392,11 @@ input{{font:inherit;padding:10px;border:1px solid #cfd5df;border-radius:8px;widt
 <p class="p">{price} USD</p>
 <div class="box">
 <input id="email" placeholder="email for the receipt (required)" autocomplete="email">
-<p class="s">Payment settles in USDC on Base. If the card rail is enabled, the card is processed by the provider and still settles in USDC — we never see your card number.</p>
+<p class="s">{rail_note}</p>
 <p class="s" id="fx">The price above is invoiced in <b>USD</b>. If your card is in another currency, your bank
 converts it and charges its own rate — we do not set or add that rate, and the amount on your statement may
 differ by a few percent. The same holds for refunds: they come back to the same card, converted back by the bank.</p>
-<button id="go">Pay {price} USD by card</button>
+<button id="go">{pay_label}</button>
 <p id="out" class="s">Nothing charged yet.</p>
 </div>
 <p class="s">{delivery}</p>
@@ -406,7 +406,7 @@ differ by a few percent. The same holds for refunds: they come back to the same 
 const PRODUCT = "{product}", PRICE = "{price}", RAIL = "{rail}";
 const out = document.getElementById("out");
 if (RAIL.indexOf("direct") === 0) {{
-  document.getElementById("go").textContent = "Pay " + PRICE + " USD — USDC on Base";
+  document.getElementById("go").textContent = "Pay " + PRICE + " USDC on Base";
 }}
 function say(t, c) {{ out.textContent = t; out.className = c || "s"; }}
 document.getElementById("go").onclick = async () => {{
@@ -543,8 +543,21 @@ def card_page(product: str, amount: str | None = None) -> tuple[str, str, str] |
     # 29.11.2026: `amount` приходил из query и подменял цену каталога — можно было открыть
     # ?amount=1 и заплатить 1 USD за аудит. Цена берётся только из каталога.
     price = str(spec["price_usd"])
-    html = CARD_HTML.format(title=spec["title"], price=price, summary=spec["summary"],
-                            delivery=spec["delivery"], product=product, rail=_rail_default())
+    rail = _rail_default()
+    usdc_only = rail.startswith("direct")
+    # 02.01.2027 (Adam, scribbled.dev): the page said "pay by card" while the only rail
+    # was USDC on Base. The label now names the rail it actually offers.
+    html = CARD_HTML.format(
+        title=spec["title"], price=price, summary=spec["summary"],
+        delivery=spec["delivery"], product=product, rail=rail,
+        page_title=(f"Pay {price} USDC on Base — {spec['title']}" if usdc_only
+                    else f"Pay by card — {spec['title']}"),
+        pay_label=(f"Pay {price} USDC on Base" if usdc_only else f"Pay {price} USD by card"),
+        rail_note=("Payment is in USDC on Base. Send the exact amount shown, then paste the "
+                   "transaction hash — the order is confirmed from the chain." if usdc_only else
+                   "Payment settles in USDC on Base. If the card rail is enabled, the card is "
+                   "processed by the provider and still settles in USDC — we never see your card number."),
+    )
     return html, spec["title"], price
 
 REFUND_DOC = Path(__file__).resolve().parents[2] / "docs" / "REFUND.md"

@@ -45,7 +45,10 @@
 
   function num(value) {
     if (value === "" || value === null || value === undefined) return null;
-    const n = Number(String(value).trim());
+    // 02.01.2027: "$0.05" was skipped as a non-number and the row vanished silently.
+    const s = String(value).trim().replace(/[$€£₽¥\s]/g, "").replace(/,/g, "");
+    if (s === "") return null;
+    const n = Number(s);
     return Number.isFinite(n) ? n : null;
   }
 
@@ -210,9 +213,11 @@
     const noReason = findings.filter((f) => noReasonCodes.has(f.code)).reduce((s, f) => s + f.amount, 0);
     const aboveUsual = findings.filter((f) => f.code === "model_overpay").reduce((s, f) => s + f.amount, 0);
     const overBudget = findings.filter((f) => f.code === "budget_exceeded").reduce((s, f) => s + f.amount, 0);
+    const skipped = parsed.rows.length - items.length;
     return {
       ok: true,
       errors,
+      skipped,
       rows: items.length,
       findings,
       summary: {
@@ -232,7 +237,7 @@
     const lines = [
       "# Agent spend audit",
       "",
-      "Rows read: **" + result.rows + "** · settled **" + money(s.settled) + "** · " +
+      "Rows read: **" + result.rows + "**" + (result.skipped ? " · skipped **" + result.skipped + "**" : "") + " · settled **" + money(s.settled) + "** · " +
         "spent without a reason **" + money(s.no_reason) + "** · above the usual price **" +
         money(s.above_usual) + "** · over the limit **" + money(s.over_budget) + "** · errors " +
         s.errors + ", warnings " + s.warnings,

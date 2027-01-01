@@ -105,8 +105,10 @@ def test_http_oracle_evaluate():
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as r:
             assert json.load(r)["service"] == "nidhipati-oracle"
+        live = _request()
+        live["mandate"]["expires_at"] = "2030-01-01T00:00:00Z"  # HTTP has no fixed `now`
         req = urllib.request.Request(f"http://127.0.0.1:{port}/oracle/evaluate",
-                                     data=json.dumps(_request()).encode(),
+                                     data=json.dumps(live).encode(),
                                      headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=5) as r:
             data = json.load(r)
@@ -116,3 +118,27 @@ def test_http_oracle_evaluate():
         httpd.shutdown()
         httpd.server_close()
         t.join(timeout=5)
+
+
+def test_before_payment_mode_allows_without_receipt():
+    """02.01.2027: pre-payment check allows on a valid mandate; receipts stay for after."""
+    out = evaluate(_request(mode="before_payment"), now=NOW)
+    assert out["decision"] == "allow"
+    assert out["mode"] == "before_payment"
+    assert "receipt_missing" not in out["reasons"]
+    assert "mandate_valid" in out["reasons"] and "amount_within_limit" in out["reasons"]
+
+
+def test_before_payment_still_denies_over_limit_and_bad_payee():
+    req = _request(mode="before_payment")
+    req["action"]["amount"] = "0.20"
+    assert evaluate(req, now=NOW)["decision"] == "deny"
+    req = _request(mode="before_payment")
+    req["mandate"]["allowed_payees"] = ["0x0000000000000000000000000000000000000002"]
+    out = evaluate(req, now=NOW)
+    assert out["decision"] == "deny" and "payee_not_allowed" in out["reasons"]
+
+
+def test_default_mode_is_after_payment():
+    out = evaluate(_request(), now=NOW)
+    assert out["mode"] == "after_payment"

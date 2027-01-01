@@ -114,7 +114,11 @@
       return;
     }
     var s = result.summary;
-    el("summary").textContent = "Rows " + result.rows + " · settled $" + s.settled.toFixed(2) +
+    if (result.errors && result.errors.length) {
+      el("errors").style.display = "block";
+      el("errors").textContent = "Skipped " + (result.skipped || result.errors.length) + " row(s):\n" + result.errors.join("\n");
+    }
+    el("summary").textContent = "Rows " + result.rows + (result.skipped ? " (skipped " + result.skipped + ")" : "") + " · settled $" + s.settled.toFixed(2) +
       " · without a reason $" + s.no_reason.toFixed(2) +
       " · above usual $" + s.above_usual.toFixed(2) +
       " · over budget $" + s.over_budget.toFixed(2) +

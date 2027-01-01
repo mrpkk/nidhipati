@@ -124,8 +124,12 @@ class SpendReport:
 def _money(value: Any) -> Decimal:
     if value is None or str(value).strip() == "":
         return Decimal("0")
+    # 02.01.2027: "$0.05" — same strip as the browser audit (spend-audit.js num()).
+    text = str(value).strip()
+    for sym in ("$", "€", "£", "₽", "¥", " ", ","):
+        text = text.replace(sym, "")
     try:
-        return Decimal(str(value).strip())
+        return Decimal(text)
     except InvalidOperation as exc:
         raise ValueError(f"not a number: {value!r}") from exc
 

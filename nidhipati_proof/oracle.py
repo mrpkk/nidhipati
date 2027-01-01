@@ -89,6 +89,11 @@ def evaluate(request: dict[str, Any], now: datetime | None = None) -> dict[str, 
     agent = req.get("agent") if isinstance(req.get("agent"), dict) else {}
     action = req.get("action") if isinstance(req.get("action"), dict) else {}
     mandate = req.get("mandate") if isinstance(req.get("mandate"), dict) else {}
+    # 02.01.2027: before-payment check returns allow on a valid mandate/amount/payee
+    # without a receipt; receipt/ledger rules stay for after_payment (default).
+    mode_raw = str(req.get("mode") or req.get("phase") or "after_payment").strip().lower()
+    before_payment = mode_raw in ("before_payment", "before-payment", "pre_payment", "authorize")
+    mode = "before_payment" if before_payment else "after_payment"
     agent_id = str(agent.get("id") or "")
     mandate_hash = str(mandate.get("hash") or "")
     action_type = str(action.get("type") or "")
@@ -158,7 +163,7 @@ def evaluate(request: dict[str, Any], now: datetime | None = None) -> dict[str, 
                     receipt_ok = False
                     deny("receipt_amount_mismatch")
                     break
-    else:
+    elif not before_payment:
         need_approval("receipt_missing")
 
     ledger = req.get("ledger_entries") or []
@@ -170,7 +175,7 @@ def evaluate(request: dict[str, Any], now: datetime | None = None) -> dict[str, 
                         and a.get("result") == "created" and a.get("receipt_id")]
     if len(set(created_receipts)) > 1:
         deny("duplicate_effect")
-    if not distinct_ledger and not receipts:
+    if not distinct_ledger and not receipts and not before_payment:
         need_approval("no_ledger_evidence")
 
     if decision == "allow":
@@ -185,6 +190,7 @@ def evaluate(request: dict[str, Any], now: datetime | None = None) -> dict[str, 
     verdict_body = {
         "oracle_version": ORACLE_VERSION,
         "policy_version": str(req.get("policy_version") or "1"),
+        "mode": mode,
         "decision": decision,
         "reasons": sorted(dict.fromkeys(reasons)),
         "operation_id": op,

@@ -40,3 +40,12 @@ def test_price_on_the_page_matches_the_catalog():
         if meta.get("available") is False:
             continue
         assert f"{meta['price_usd']} USD" in _page(slug), slug
+
+
+def test_direct_usdc_rail_is_named_honestly(monkeypatch):
+    """02.01.2027 (Adam): the page said "pay by card" while the only rail is USDC on Base."""
+    monkeypatch.delenv("NIDHIPATI_PAYMENT_RAIL", raising=False)
+    html = _page("agent-spend-audit-founding")
+    assert "Pay 19 USDC on Base" in html
+    assert "by card" not in html.lower()
+    assert "USDC on Base" in html

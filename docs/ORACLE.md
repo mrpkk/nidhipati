@@ -4,6 +4,65 @@ In-the-moment verification for an AI-agent action: **mandate + limits + receipt 
 
 This is the runtime layer of the Agent Trust Layer (Scan → Guard → Receipt → **Oracle**).
 
+## Copy-paste check against the live endpoint
+
+Before spending an agent's money, call the oracle with `"mode": "before_payment"`:
+a valid mandate, amount and payee get `allow`; the receipt and ledger rules apply
+after payment (default `"mode": "after_payment"`).
+
+```bash
+curl -s https://rta.lat/oracle/evaluate \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "mode": "before_payment",
+    "agent": {"id": "agent://acme/buyer", "status": "active"},
+    "action": {"type": "refund.credit", "quote_id": "quote-1",
+               "payee": "0x0000000000000000000000000000000000000001", "amount": "0.05"},
+    "mandate": {"hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "expires_at": "2030-01-01T00:00:00Z", "max_amount": "0.10",
+                "allowed_actions": ["refund.credit"]},
+    "asset": "USDC",
+    "trace_id": "demo-before-payment"
+  }'
+```
+
+Live response (02.01.2027):
+
+```json
+{
+  "oracle_version": "oracle/0.1",
+  "policy_version": "1",
+  "mode": "before_payment",
+  "decision": "allow",
+  "reasons": ["amount_within_limit", "mandate_valid"],
+  "operation_id": "33ca6219ce2c57f21777d943220e0a01ee62e57ecd314f2211a64477608b3230",
+  "agent_id": "agent://acme/buyer",
+  "action_type": "refund.credit",
+  "amount": "0.05",
+  "asset": "USDC",
+  "receipt_verified": null,
+  "ledger_effects": 0,
+  "verdict_digest": "9df3d074008c9b3c6c52921ee35c33d47694f9ad70b68c9a7ffdb76b2b69ec29",
+  "audit_event": {
+    "type": "nidhipati.oracle.verdict.v1",
+    "time": "2027-01-01T22:48:13Z",
+    "trace_id": "demo-before-payment",
+    "span_id": "",
+    "service.name": "nidhipati-oracle",
+    "verdict.digest": "9df3d074008c9b3c6c52921ee35c33d47694f9ad70b68c9a7ffdb76b2b69ec29",
+    "verdict.decision": "allow",
+    "verdict.reasons": ["amount_within_limit", "mandate_valid"],
+    "operation_id": "33ca6219ce2c57f21777d943220e0a01ee62e57ecd314f2211a64477608b3230",
+    "agent_id": "agent://acme/buyer"
+  },
+  "audit_event_sha256": "8c5eeab0580308310678cd63edd4f8c535422fb1ba22651f7be0f7e26af6a6c9"
+}
+```
+
+Drop `"mode"` (or set `"mode": "after_payment"`) and the same request returns
+`require_approval` with `receipt_missing` until a signed receipt and ledger
+evidence are supplied — that is the post-payment check.
+
 ## HTTP
 
 Live: **https://rta.lat/oracle** (card) · `POST https://rta.lat/oracle/evaluate` (systemd `nidhipati-oracle.service`, port 8292, behind rta-tunnel).
@@ -17,10 +76,11 @@ Request (`POST /oracle/evaluate`):
 
 ```json
 {
+  "mode": "before_payment",
   "agent": {"id": "agent://acme/buyer", "status": "active"},
   "action": {"type": "refund.credit", "quote_id": "quote-1",
              "payee": "0x000...0001", "amount": "0.05"},
-  "mandate": {"hash": "sha256:...", "expires_at": "2026-12-29T00:00:00Z",
+  "mandate": {"hash": "sha256:...", "expires_at": "2030-01-01T00:00:00Z",
               "max_amount": "0.10", "allowed_actions": ["refund.credit"]},
   "asset": "USDC",
   "ledger_entries": [1],
@@ -31,12 +91,13 @@ Request (`POST /oracle/evaluate`):
 }
 ```
 
-Response fields: `decision`, `reasons`, `operation_id`, `receipt_verified`, `ledger_effects`, `verdict_digest`, `audit_event` (OTel-friendly keys `trace_id`, `span_id`, `service.name`, `verdict.digest`, `verdict.decision`, `verdict.reasons`), `audit_event_sha256`.
+Response fields: `mode`, `decision`, `reasons`, `operation_id`, `receipt_verified`, `ledger_effects`, `verdict_digest`, `audit_event` (OTel-friendly keys `trace_id`, `span_id`, `service.name`, `verdict.digest`, `verdict.decision`, `verdict.reasons`), `audit_event_sha256`.
 
 Rules:
+- `mode`: `"before_payment"` (aliases `before-payment`, `pre_payment`, `authorize`) skips the receipt and ledger requirements; `"after_payment"` is the default.
 - `deny`: invalid request, revoked/disabled agent or mandate, expired mandate, amount over limit, disallowed action/payee/asset, invalid/tampered receipt, receipt operation/amount mismatch, duplicate ledger effects or two created receipts.
-- `require_approval`: no receipt yet, or no ledger evidence.
-- `allow`: valid mandate/limit + valid signed receipt (if provided) + single ledger effect.
+- `require_approval` (after payment only): no receipt yet, or no ledger evidence.
+- `allow`: valid mandate/limit (plus, in before-payment mode, nothing else; in after-payment mode, valid signed receipt if provided and a single ledger effect).
 
 `X-Key-Path: /tmp/opencode/keys/private.pem` on POST signs the verdict (Ed25519); key path is restricted to `/tmp/opencode` or `/media/Sruti/iamthat`.
 `X-Mode: compliance` with `{"events": [...]}` returns `compliance_summary` (EU AI Act Art.12/19/26 + ISO/IEC 42001 draft mapping).
@@ -53,12 +114,12 @@ def oracle_check(req: dict, url="http://127.0.0.1:8292/oracle/evaluate") -> dict
                                headers={"Content-Type": "application/json"}, method="POST")
     return json.load(urllib.request.urlopen(r, timeout=5))
 
-verdict = oracle_check({...mandate, action, receipts, ledger_entries...})
+verdict = oracle_check({"mode": "before_payment", **mandate, "action": action})
 if verdict["decision"] != "allow":
     raise SystemExit(verdict["reasons"])   # or queue human approval
 ```
 
-- **MCP proxy / Claude Code hook**: call the same JSON before `tools/call`; block when `decision == "deny"`, require approval on `require_approval`; attach `audit_event` to the tool result.
+- **MCP proxy / Claude Code hook**: call the same JSON before `tools/call` with `"mode": "before_payment"`; block when `decision == "deny"`, require approval on `require_approval`; attach `audit_event` to the tool result.
 - **OpenAI Agents SDK**: wrap the tool function — run `oracle_check` with the agent id/quote/amount before invoking the tool; append `audit_event` to the trace.
 - **LangGraph**: node `oracle_gate` between planner and tool node; route `deny` to a refusal node and `require_approval` to human-in-the-loop interrupt; use `trace_id` from the graph config.
 - **KARTA Guard** produces the mandate/limits; **Nidhipati Receipt** produces the signed PoS; this oracle verifies them in the moment. **attest Scan** remains the discovery/static layer.

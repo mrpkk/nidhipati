@@ -61,3 +61,24 @@ def test_browser_still_flags_a_bypass_when_no_policy_is_given():
     js = json.loads(out.stdout)
     assert "budget_bypass" in js["counts"]
     assert "budget_exceeded" not in js["counts"]
+
+
+@pytest.mark.skipif(NODE is None, reason="node не установлен")
+def test_currency_symbols_are_parsed_and_skipped_rows_counted():
+    """02.01.2027 (Adam): "$0.05" skipped a row silently and the report said 0 errors."""
+    script = (
+        "const A=require(process.argv[1]);"
+        "const csv='ts,agent_id,tool,quote,settled,status\\n"
+        "2026-10-01T10:00:00Z,a,t,$0.02,\"$0.05\",ok\\n"
+        "2026-10-01T10:01:00Z,a,t,nope,0.02,ok\\n';"
+        "const r=A.analyzeCSV(csv);"
+        "console.log(JSON.stringify({ok:r.ok,rows:r.rows,skipped:r.skipped,"
+        "errors:r.errors,codes:r.findings.map(f=>f.code)}));"
+    )
+    out = subprocess.run([NODE, "-e", script, str(ROOT / "docs" / "spend-audit.js")],
+                         capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    js = json.loads(out.stdout)
+    assert js["ok"] and js["rows"] == 1 and js["skipped"] == 1
+    assert "price_escalation" in js["codes"]
+    assert any("row 3" in e for e in js["errors"])
