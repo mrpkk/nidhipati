@@ -387,6 +387,7 @@ def pricing_page(cfg: Config, *, title: str, what: str, docs: str) -> str:
         subs = "<p>Pay per call. No subscription on this deployment.</p>"
     return f"""<!doctype html><html lang="en"><head><meta charset=utf-8>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0d12'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='%23f0a35e'%3EN%3C/text%3E%3C/svg%3E">
 <title>{title} — price</title>
 <meta name="description" content="{what}">
 <script type="application/ld+json">
@@ -399,7 +400,8 @@ def pricing_page(cfg: Config, *, title: str, what: str, docs: str) -> str:
 body{{background:#0b0d12;color:#e8ecf4;font:16px/1.6 system-ui,sans-serif;
 max-width:720px;margin:52px auto;padding:0 22px}}
 h1{{font-size:26px;margin:0 0 10px}}p{{color:#b9c2cf}}code{{background:#151a22;
-padding:2px 6px;border-radius:4px}}a{{color:#58a6ff}}
+padding:2px 6px;border-radius:4px;overflow-wrap:anywhere;word-break:break-word}}a{{color:#58a6ff}}
+@media(max-width:480px){{body{{margin:28px auto;padding:0 14px}}}}
 .card{{border:1px solid #1e2430;border-radius:10px;padding:14px 16px;margin:14px 0}}
 </style></head><body>
 <h1>{title}</h1>
