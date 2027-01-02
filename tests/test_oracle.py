@@ -142,3 +142,26 @@ def test_before_payment_still_denies_over_limit_and_bad_payee():
 def test_default_mode_is_after_payment():
     out = evaluate(_request(), now=NOW)
     assert out["mode"] == "after_payment"
+
+
+def test_operation_id_binds_amount_payee_and_attempt_id():
+    """02.01.2027 (Reddit): один allow не должен переиспользоваться на другой платёж/попытку."""
+    from nidhipati_proof.oracle import operation_id
+
+    base = evaluate(_request(mode="before_payment"), now=NOW)
+    assert base["attempt_id"] == ""
+    other_amount = _request(mode="before_payment")
+    other_amount["action"]["amount"] = "0.06"
+    assert evaluate(other_amount, now=NOW)["operation_id"] != base["operation_id"]
+    other_payee = _request(mode="before_payment")
+    other_payee["action"]["payee"] = "0x0000000000000000000000000000000000000002"
+    assert evaluate(other_payee, now=NOW)["operation_id"] != base["operation_id"]
+    attempt1 = _request(mode="before_payment", attempt_id="attempt-1")
+    attempt2 = _request(mode="before_payment", attempt_id="attempt-2")
+    out1, out2 = evaluate(attempt1, now=NOW), evaluate(attempt2, now=NOW)
+    assert out1["attempt_id"] == "attempt-1" and out1["operation_id"] != out2["operation_id"]
+    assert operation_id({"agent": {"id": "a"}, "mandate": {"hash": "h"},
+                         "action": {"type": "t", "quote_id": "q", "amount": "1",
+                                    "payee": "p", "attempt_id": "x"}}) != operation_id(
+        {"agent": {"id": "a"}, "mandate": {"hash": "h"},
+         "action": {"type": "t", "quote_id": "q", "amount": "1", "payee": "p"}})

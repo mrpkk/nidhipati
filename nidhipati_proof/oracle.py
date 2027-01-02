@@ -47,11 +47,31 @@ def _hex_sha(value: Any) -> str:
 
 
 def operation_id(doc: dict[str, Any]) -> str:
+    """Id of one exact attempt: agent, mandate, action type, quote, amount, payee, attempt_id.
+
+    Раньше не включал сумму/получателя/attempt_id — одно и то же allow могло относиться
+    к двум разным платежам. 02.01.2027: привязка усилена (ответ на вопрос с Reddit);
+    attempt_id (если передан) делает разрешение одноразовым на уровне вызывающего.
+    """
+    agent = doc.get("agent") or {}
+    mandate = doc.get("mandate") or {}
+    action = doc.get("action") or {}
+    payment = doc.get("payment") or {}
+    amount = action.get("amount")
+    if amount is None:
+        amount = payment.get("amount", "")
+    payee = action.get("payee")
+    if payee in (None, ""):
+        payee = payment.get("payee", "")
+    attempt_id = action.get("attempt_id") or doc.get("attempt_id") or ""
     parts = [
-        (doc.get("agent") or {}).get("id", ""),
-        (doc.get("mandate") or {}).get("hash", ""),
-        (doc.get("action") or {}).get("type", ""),
-        (doc.get("action") or {}).get("quote_id", ""),
+        agent.get("id", ""),
+        mandate.get("hash", ""),
+        action.get("type", ""),
+        action.get("quote_id", ""),
+        "" if amount is None else str(amount),
+        str(payee or ""),
+        str(attempt_id or ""),
     ]
     return hashlib.sha256("|".join(map(str, parts)).encode("utf-8")).hexdigest()
 
@@ -153,7 +173,9 @@ def evaluate(request: dict[str, Any], now: datetime | None = None) -> dict[str, 
                 if operation_id(rec) != operation_id({
                     "agent": {"id": agent_id},
                     "mandate": {"hash": mandate_hash},
-                    "action": {"type": action_type, "quote_id": quote_id},
+                    "action": {"type": action_type, "quote_id": quote_id,
+                               "amount": action.get("amount"), "payee": payee,
+                               "attempt_id": req.get("attempt_id") or action.get("attempt_id") or ""},
                 }):
                     receipt_ok = False
                     deny("receipt_operation_mismatch")
@@ -185,8 +207,11 @@ def evaluate(request: dict[str, Any], now: datetime | None = None) -> dict[str, 
         if len(distinct_ledger) == 1:
             reasons.append("single_ledger_effect")
 
+    attempt_id = str(action.get("attempt_id") or req.get("attempt_id") or "")
     op = operation_id({"agent": {"id": agent_id}, "mandate": {"hash": mandate_hash},
-                       "action": {"type": action_type, "quote_id": quote_id}})
+                       "action": {"type": action_type, "quote_id": quote_id,
+                                  "amount": action.get("amount"), "payee": payee,
+                                  "attempt_id": attempt_id}})
     verdict_body = {
         "oracle_version": ORACLE_VERSION,
         "policy_version": str(req.get("policy_version") or "1"),
@@ -197,6 +222,7 @@ def evaluate(request: dict[str, Any], now: datetime | None = None) -> dict[str, 
         "agent_id": agent_id,
         "action_type": action_type,
         "amount": str(action.get("amount") if action.get("amount") is not None else ""),
+        "attempt_id": attempt_id,
         "asset": asset,
         "receipt_verified": receipt_ok,
         "ledger_effects": len(distinct_ledger),

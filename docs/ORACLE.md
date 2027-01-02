@@ -34,28 +34,35 @@ Live response (02.01.2027):
   "policy_version": "1",
   "mode": "before_payment",
   "decision": "allow",
-  "reasons": ["amount_within_limit", "mandate_valid"],
-  "operation_id": "33ca6219ce2c57f21777d943220e0a01ee62e57ecd314f2211a64477608b3230",
+  "reasons": [
+    "amount_within_limit",
+    "mandate_valid"
+  ],
+  "operation_id": "e57c74c053c7025de778ac928e874f112b6f19a820961f929a46d60b54c0ad39",
   "agent_id": "agent://acme/buyer",
   "action_type": "refund.credit",
   "amount": "0.05",
+  "attempt_id": "",
   "asset": "USDC",
   "receipt_verified": null,
   "ledger_effects": 0,
-  "verdict_digest": "9df3d074008c9b3c6c52921ee35c33d47694f9ad70b68c9a7ffdb76b2b69ec29",
+  "verdict_digest": "17bed13822bb737792ae29cd48304f9559ce6feda3e2b7b5b26ec9521dd3a3cd",
   "audit_event": {
     "type": "nidhipati.oracle.verdict.v1",
-    "time": "2027-01-01T22:48:13Z",
+    "time": "2027-01-02T04:14:14Z",
     "trace_id": "demo-before-payment",
     "span_id": "",
     "service.name": "nidhipati-oracle",
-    "verdict.digest": "9df3d074008c9b3c6c52921ee35c33d47694f9ad70b68c9a7ffdb76b2b69ec29",
+    "verdict.digest": "17bed13822bb737792ae29cd48304f9559ce6feda3e2b7b5b26ec9521dd3a3cd",
     "verdict.decision": "allow",
-    "verdict.reasons": ["amount_within_limit", "mandate_valid"],
-    "operation_id": "33ca6219ce2c57f21777d943220e0a01ee62e57ecd314f2211a64477608b3230",
+    "verdict.reasons": [
+      "amount_within_limit",
+      "mandate_valid"
+    ],
+    "operation_id": "e57c74c053c7025de778ac928e874f112b6f19a820961f929a46d60b54c0ad39",
     "agent_id": "agent://acme/buyer"
   },
-  "audit_event_sha256": "8c5eeab0580308310678cd63edd4f8c535422fb1ba22651f7be0f7e26af6a6c9"
+  "audit_event_sha256": "bc623ac773dddd8c846e75dab8d0d053e658e16913d187b230a8d7bf5efdcb25"
 }
 ```
 
@@ -91,7 +98,7 @@ Request (`POST /oracle/evaluate`):
 }
 ```
 
-Response fields: `mode`, `decision`, `reasons`, `operation_id`, `receipt_verified`, `ledger_effects`, `verdict_digest`, `audit_event` (OTel-friendly keys `trace_id`, `span_id`, `service.name`, `verdict.digest`, `verdict.decision`, `verdict.reasons`), `audit_event_sha256`.
+Response fields: `mode`, `decision`, `reasons`, `operation_id` (binds agent, mandate hash, action type, quote_id, amount, payee and optional attempt_id), `attempt_id`, `receipt_verified`, `ledger_effects`, `verdict_digest`, `audit_event` (OTel-friendly keys `trace_id`, `span_id`, `service.name`, `verdict.digest`, `verdict.decision`, `verdict.reasons`), `audit_event_sha256`.
 
 Rules:
 - `mode`: `"before_payment"` (aliases `before-payment`, `pre_payment`, `authorize`) skips the receipt and ledger requirements; `"after_payment"` is the default.
