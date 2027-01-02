@@ -109,6 +109,17 @@ Rules:
 `X-Key-Path: /tmp/opencode/keys/private.pem` on POST signs the verdict (Ed25519); key path is restricted to `/tmp/opencode` or `/media/Sruti/iamthat`.
 `X-Mode: compliance` with `{"events": [...]}` returns `compliance_summary` (EU AI Act Art.12/19/26 + ISO/IEC 42001 draft mapping).
 
+### Retries and timeouts
+
+The oracle has no `unknown` decision and keeps no state between calls. A timeout is unknown, not failure: the caller must not treat it as a failed payment and start a new attempt.
+
+1. Before the first call, create a stable `attempt_id` for the logical payment and store it with the returned `operation_id`.
+2. On timeout or retry, send the **same** `attempt_id` (same agent, mandate, quote, amount, payee) — the oracle derives the same `operation_id`.
+3. Resolve settlement by querying the payment provider or by calling the oracle in `after_payment` mode with the signed receipt and ledger evidence. Until evidence exists it returns `require_approval` (`receipt_missing` / `ledger_missing`); a second ledger effect for the same `operation_id` is denied.
+4. Only start a new `attempt_id` once the first attempt is proven not settled.
+
+Single-use enforcement and the attempt store are caller-side; the oracle is stateless and checks only the data you send.
+
 ## SDK / framework hooks (thin, no dependency)
 
 Any agent loop can call the oracle before/after a tool call:
