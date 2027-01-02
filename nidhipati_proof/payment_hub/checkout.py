@@ -110,6 +110,42 @@ PRODUCTS = {
         "delivery": "5 working days from complete data. Written report, one round of questions.",
         "email_subject": "Nidhipati founding audit $19 — payment confirmed",
     },
+    # 02.01.2027: POP (Proof of Place) и LP (Living Proof) — кнопки на rta.lat/pop и /lp.
+    # Выдача ручная: после оплаты покупатель получает intake-письмо и присылает материалы/действие.
+    "pop-report-300": {
+        "title": "Proof of Place — Asset Existence Report",
+        "price_usd": "300",
+        "summary": ("Signed, offline-verifiable pop/1 report from client materials: 1 asset, 1 location, "
+                    "up to 20 photos/docs, EXIF/GPS/hash checks, verdict and explicit limits. Client "
+                    "materials only: cannot reach confirmed without an independent capture layer."),
+        "delivery": "5 working days after scope and materials. Signed report, verify.html and written limits.",
+        "email_subject": "Proof of Place $300 — payment confirmed, send asset materials",
+    },
+    "pop-report-900": {
+        "title": "Proof of Place — Independent Capture Report",
+        "price_usd": "900",
+        "summary": ("Everything in the $300 report plus independent capture (satellite/archive or drone "
+                    "where available) and declared-vs-observed comparison. Confirmed verdict can start here."),
+        "delivery": "5–7 working days after capture is arranged. Signed report, verify.html and limits.",
+        "email_subject": "Proof of Place $900 — payment confirmed, capture booking",
+    },
+    "lp-starter-30d": {
+        "title": "Living Proof — Starter 30 days",
+        "price_usd": "99",
+        "summary": ("Up to 1,000 confirmations for 30 days: one-time challenge bound to action and amount, "
+                    "2-of-3 factors, offline-verifiable lp/1 artifacts. One integration key."),
+        "delivery": "Within 24 hours we send the API key and integration notes; self-serve integration.",
+        "email_subject": "Living Proof $99 — payment confirmed, access setup",
+        "pass_days": 30,
+    },
+    "lp-pilot-499": {
+        "title": "Living Proof — Integrated pilot",
+        "price_usd": "499",
+        "summary": ("Pilot with integration included: one critical action flow wired to Living Proof "
+                    "challenges, lp/1 artifacts and offline verification; up to 1,000 confirmations in the first 30 days."),
+        "delivery": "Kickoff within 24 hours by email; integration scope agreed in writing.",
+        "email_subject": "Living Proof pilot $499 — payment confirmed, send the action flow",
+    },
     # 21.11.2026: четыре «скучных» продукта для стабильного пополнения (см.
     # work/sales/STABLE-INCOME-PRODUCTS-2026-11-21.md). Год/разово — без подписки.
     "site-guard-year": {

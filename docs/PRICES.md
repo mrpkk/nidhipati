@@ -16,7 +16,11 @@
 | `doc-answer-box` | $49 |
 | `drift-kill-switch` | $79 |
 | `karta-report` | $19 |
+| `lp-pilot-499` | $499 |
+| `lp-starter-30d` | $99 |
 | `mcp-quick-audit` | $99 |
+| `pop-report-300` | $300 |
+| `pop-report-900` | $900 |
 | `root-check` | $199 |
 | `sheet-doctor` | $19 |
 | `site-guard-year` | $49 |
